@@ -63,7 +63,7 @@ svg{display:block;max-width:100%}svg text{font:13px Manrope,system-ui,sans-serif
 .scroll,pre{overflow-x:auto;-webkit-overflow-scrolling:touch}
 /* lesson */
 .crumb{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);margin-bottom:12px}
-.crumb a{padding:4px 0;display:inline-block}.crumb span{white-space:nowrap}
+.crumb a{padding:4px 0;display:inline-block}.crumb span{white-space:nowrap;flex:none}
 .term{border:0;background:none;padding:0;color:inherit;font-weight:700;cursor:pointer;text-decoration:underline dotted 2px;text-underline-offset:4px;text-decoration-color:var(--mute)}
 .q{border:1.5px solid var(--line);border-radius:14px;padding:16px;margin:18px 0}
 .q.try{background:var(--panel);border-color:var(--panel)}
@@ -102,7 +102,8 @@ pre{background:var(--panel);border-radius:12px;padding:14px;font:14px/1.5 ui-mon
 #sheet h2{margin:0 0 10px}
 .steps{list-style:none;padding:0;margin:14px 0;display:flex;gap:5px}.steps li{flex:1;height:8px;border-radius:5px;background:var(--line);margin:0}.steps li.on{background:var(--ink)}.steps li.now{background:var(--yel);outline:1.5px solid var(--ink)}
 @media(prefers-reduced-motion:no-preference){.meter i,.wf .t i,.hb .t i{transition:width .2s,left .2s}}
-@media(max-width:380px){.wf .r,.hb .r{grid-template-columns:minmax(0,36%) minmax(0,1fr) 56px;font-size:13px}.brand{font-size:14px}#save{font-size:12px}}
+.kv td+td,.kv th+th{text-align:end}
+@media(max-width:380px){th,td{padding-right:8px}.wf .r,.hb .r{grid-template-columns:minmax(0,36%) minmax(0,1fr) 56px;font-size:13px}.brand{font-size:14px}#save{font-size:12px}}
 
 textarea.code{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;font:16px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--mute);border-radius:10px;overflow-wrap:anywhere;resize:vertical}
 textarea.code[hidden]{display:none}
