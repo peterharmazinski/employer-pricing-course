@@ -26,4 +26,8 @@ node tests/save.js
 node tests/lint.js
 ```
 
+For layout in a real browser, copy `tests/phone.html` beside `index.html`, serve the folder and open `phone.html?w=360`.
+
+`tests/to-docs.py SOURCE docs` copies changed files in and stamps their links.
+
 `AUDIT-2026-12-24.md` records what was checked for accuracy, what was wrong and what could not be verified.
