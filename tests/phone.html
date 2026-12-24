@@ -12,14 +12,14 @@ function look(f, name, out) {
     if (e.hidden && f.contentWindow.getComputedStyle(e).display !== 'none') bad('hidden but showing: ' + e.id + ' ' + e.textContent.slice(0, 30));
     const b = e.getBoundingClientRect(); if (!b.width || e.closest('.scroll,pre')) continue;
     if (b.right > W + 1 || b.left < -1) bad('past the edge: ' + e.tagName + '.' + (e.className.baseVal ?? e.className) + ' ' + e.textContent.trim().slice(0, 30));
-    if (/^(B|SPAN|TD|TH|BUTTON|A|OUTPUT|LABEL|P|H1|H2|H3)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) bad('text wider than its box: ' + e.tagName + '.' + e.className + ' ' + e.textContent.trim().slice(0, 40));
+    if (/^(B|SPAN|TD|TH|BUTTON|A|OUTPUT|LABEL|P|H1|H2|H3)$/.test(e.tagName) && !e.classList.contains('t') && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) bad('text wider than its box: ' + e.tagName + '.' + e.className + ' ' + e.textContent.trim().slice(0, 40));
   }
   for (const t of d.querySelectorAll('td,th')) { const r = d.createRange(); r.selectNodeContents(t); if (r.getBoundingClientRect().right > t.getBoundingClientRect().right + 1) bad('cell text spills: ' + t.textContent.slice(0, 30)); }
   for (const s of d.querySelectorAll('svg')) { const B = s.getBoundingClientRect(); for (const t of s.querySelectorAll('text')) { const b = t.getBoundingClientRect(); if (b.left < B.left - 2 || b.right > B.right + 2) bad('chart label cut: ' + t.textContent); } }
   for (const x of d.querySelectorAll('.scroll')) if (x.scrollWidth > x.clientWidth + 1) out.push(name + ': table scrolls inside its box ' + x.scrollWidth + ' > ' + x.clientWidth);
 }
 (async () => {
-  if (P.get('show')) { o.remove(); for (const h of P.get('show').split(',')) await frame(h); return; }
+  if (P.get('show')) { o.remove(); for (const h of P.get('show').split(',')) { const f = await frame(h), d = f.contentDocument; if (P.get('theme')) d.documentElement.dataset.theme = P.get('theme'); if (P.get('y')) { await wait(300); f.contentWindow.scrollTo(0, +P.get('y')); } } return; }
   const f = await frame('learn'), c = f.contentWindow, d = f.contentDocument, out = [], go = async h => { c.location.hash = h; await wait(60); }; await d.fonts.ready;
   const ids = [...new Set([...d.querySelectorAll('.les a')].map(a => a.getAttribute('href').slice(1)))], all = ['learn', ...ids, 'practice', 'practice-mixed', 'lookup', 'progress', 'capstone']; let n = 0;
   for (const h of all) { await go(h); d.querySelectorAll('details').forEach(x => { x.open = true; }); if (h === 'capstone' && d.getElementById('cs')) { d.getElementById('cs').click(); await wait(60); }

@@ -89,7 +89,8 @@ function badge() { const n = dueList().length, b = $id('due'); b.hidden = !n; b.
 
 /* ---- text and blocks ---- */
 const rich = s => String(s).replace(/\[\[([a-z0-9]+)\|([^\]]+)\]\]/g, (_, k, t) => { if (!GL[k]) throw new Error('term ' + k); return `<button type="button" class="term" data-term="${k}">${t}</button>`; });
-const table = (r, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${r[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${r.slice(1).map(x => `<tr>${x.map((c, i) => `<td${i && /^[−+$]?[\d$][\d,.%$KM]*$/.test(String(c)) ? ' class="n"' : ''}>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const isNum = c => /^[−+$]?[\d$][\d,.%$KM]*$/.test(String(c));
+const table = (r, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${r[0].map((c, i) => `<th${i && r.slice(1).every(x => isNum(x[i])) ? ' class="n"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${r.slice(1).map(x => `<tr>${x.map((c, i) => `<td${i && isNum(c) ? ' class="n"' : ''}>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const calc = rows => `<div class="calc">${rows.map(r => `<div${r[3] ? ' class="k"' : ''}>${rich(r[0])}<b>${r[1]}</b>${r[2] ? `<span>${rich(r[2])}</span>` : ''}</div>`).join('')}</div>`;
 function block(b) {
   if (typeof b === 'string') return /^<(ul|ol|p|div|h3)/.test(b) ? rich(b) : `<p>${rich(b)}</p>`;
