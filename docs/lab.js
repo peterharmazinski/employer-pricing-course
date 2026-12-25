@@ -93,7 +93,7 @@ WHERE  LENGTH(zip) <> 5;`, say: 'Row 2 should be 02109, in Boston. It matched 21
         quote_version: ['opp_id I, version_no I, is_final B, formula_prem R, quoted_prem R', [[1, 1, 1, 800000, 776000], [2, 1, 0, 1200000, 1200000], [2, 2, 1, 1200000, 1176000], [3, 1, 0, 900000, 900000], [4, 1, 1, 700000, 700000], [5, 1, 0, 6000000, 6000000], [5, 2, 0, 6000000, 5820000], [5, 3, 1, 6000000, 5640000], [6, 1, 0, 4500000, 4500000], [6, 2, 1, 4500000, 4410000], [7, 1, 1, 9000000, 8910000]]]
       },
       alt: [
-        { l: 'Count every version', q: swap(' AND q.is_final', ''), say: 'In the larger band, 3 opportunities become 6 and the win rate goes from 33% to 50%. The sold case had the most versions, and each one was counted as a win.' },
+        { l: 'Count every version', q: swap(' AND q.is_final', ''), say: 'In the larger band, 3 opportunities become 6 and the win rate goes from 33% to 50%. Sold is stored on the opportunity here, so all three versions of the sold case count as wins. Stored on the final version only, the rate would have come out too low instead.' },
         { l: 'Find lost cases with no final version', q: () => `SELECT o.opp_id, o.size_band, o.status
 FROM   opportunity o
 LEFT JOIN quote_version q
