@@ -30,7 +30,21 @@ UNITS.push({
         { q: 'Experience is $520 and manual is $515. Two people argue about whether Z is 0.5 or 0.8. What do you say?', o: [['It moves the answer by $1.50, so move on', 'Yes. 0.3 × $5 = $1.50.', 1], ['Use 0.65', 'The choice barely matters here.'], ['Recalculate the manual rate', 'Nothing suggests it is wrong.']] }] },
     { id: 'u7-6', t: 'Data angle: what goes into Z',
       try: { q: 'A rating table gives Z by “enrolled lives”. A group has 480 employees and 1,050 members. Which do you use?', o: [['480', 'Maybe. “Lives” means employees at some carriers.'], ['1,050', 'Maybe. “Lives” means members at others.'], ['Ask which one the table means', 'Yes. The two give very different weights.', 1]] },
-      b: ['Three numbers are worth storing with every rate: the exposure used, the Z from the formula, and the Z finally used. The last two differ when someone overrides the formula, and you cannot study overrides you did not record.', '<ul><li>If a group joined mid-year, use its actual member months, not members × 12.</li><li>If two years of experience are used, check how they are weighted. A common pattern gives the recent year more.</li><li>Chart Z against group size. Points off the curve are overrides, or errors.</li></ul>', 'A good check on the whole system: sort groups by predicted cost, then compare with what happened. If groups predicted to be expensive come in cheaper than predicted, and cheap ones dearer, credibility is set too high.'],
+      b: ['Three numbers are worth storing with every rate: the exposure used, the Z from the formula, and the Z finally used. The last two differ when someone overrides the formula, and you cannot study overrides you did not record.', '<ul><li>If a group joined mid-year, use its actual member months, not members × 12.</li><li>If two years of experience are used, check how they are weighted. A common pattern gives the recent year more.</li><li>Chart Z against group size. Points off the curve are overrides, or errors.</li></ul>',
+        { lab: 'u7-6', sql: `WITH z AS (
+  SELECT r.*,
+         LEAST(SQRT(1.0 * member_months / :full_standard), 1) AS z_formula
+  FROM   rating_history r
+)
+SELECT group_id,
+       member_months,
+       ROUND(z_formula, 2)          AS z_formula,
+       z_used,
+       ROUND(z_used - z_formula, 2) AS gap
+FROM   z
+WHERE  ABS(z_used - z_formula) > 0.01   -- more than rounding
+ORDER BY group_id;` },
+        'Each row it returns needs a note, or a correction.', 'A good check on the whole system: sort groups by predicted cost, then compare with what happened. If groups predicted to be expensive come in cheaper than predicted, and cheap ones dearer, credibility is set too high.'],
       q: [{ q: 'High-predicted groups come in 6% under prediction and low-predicted groups 6% over. What does it suggest?', o: [['Too much weight on own experience', 'Yes. Results drifted back to average more than the formula expected.', 1], ['Too little weight', 'Then the extremes would come in more extreme than predicted.'], ['Trend is wrong', 'That would shift all groups the same way.']] },
         { q: 'Z on file is 0.85 for a 60-member group. First thought?', o: [['Great data', 'No 60-member group has data that good under the usual tables.'], ['An override, or subscribers and member months mixed up', 'Right. Look for a note, then at the exposure field.', 1], ['Bühlmann was used', 'With a k in the thousands it would still be small.']] }], s: ['asop25'] }
   ]
@@ -70,7 +84,18 @@ UNITS.push({
         { q: 'The employer asks to cut 5% from the renewal. Which lever changes the <i>expected cost</i> and not just the price?', o: [['A lower margin', 'Same claims, thinner margin.'], ['A plan change', 'Yes. Members pay more or use less, so expected claims fall.', 1], ['A longer rate guarantee', 'That adds risk, and usually cost.']] }] },
     { id: 'u8-6', t: 'Data angle: matching premium and claims',
       try: { q: 'You divide 2025 paid claims by 2025 premium. Membership grew fast in 2025. The loss ratio looks:', o: [['Too low', 'Yes. Premium starts at once; claims are paid later.', 1], ['Too high', 'Late claims make the top too small, not the bottom.'], ['Right', 'Only for a steady, mature block.']] },
-      b: ['A fair loss ratio puts <b>incurred</b> claims over <b>earned</b> premium for the same coverage months.', '<ul><li>Use earned premium, not billed or collected.</li><li>Complete the recent months, and say so.</li><li>Take rebates off pharmacy claims, or show both versions.</li><li>Leave out self-funded groups.</li><li>Decide whether large claims are capped. If they are, add the pooling charge to claims.</li></ul>', 'A small multiple of loss ratio by renewal month often shows more than one line for all: groups that renewed in January have had their new rates longer than those that renewed in July.'],
+      b: ['A fair loss ratio puts <b>incurred</b> claims over <b>earned</b> premium for the same coverage months.', '<ul><li>Use earned premium, not billed or collected.</li><li>Complete the recent months, and say so.</li><li>Take rebates off pharmacy claims, or show both versions.</li><li>Leave out self-funded groups.</li><li>Decide whether large claims are capped. If they are, add the pooling charge to claims.</li></ul>',
+        { lab: 'u8-6', sql: `SELECT p.group_id,
+       SUM(c.paid_amt / f.factor   -- complete each month
+           - c.rebate_amt)         -- then take rebates off
+       / SUM(p.earned_prem) AS incurred_loss_ratio
+FROM   premium_month p
+LEFT JOIN claims_month c       -- keeps months with no claims
+  ON   c.group_id = p.group_id AND c.month = p.month
+JOIN   completion f ON f.month = p.month
+GROUP BY p.group_id
+ORDER BY p.group_id;` },
+        'Here <code>month</code> is the month of coverage and the month the care was given, so both parts describe the same months.', 'A small multiple of loss ratio by renewal month often shows more than one line for all: groups that renewed in January have had their new rates longer than those that renewed in July.'],
       q: [{ q: 'A block with rate increases averaging 9% spread evenly through the year. How much of the 9% is in the year’s earned premium?', o: [['All of it', 'Groups that renew in December earn one month at the new rate.'], ['About half', 'Yes, roughly. January renewals earn a full year of it and December renewals one month.', 1], ['None', 'January renewals earn it all year.']] },
         { q: 'Two reports show 84% and 87% for the same block and year. Likeliest reason?', o: [['One is wrong', 'Often both are right for their own definitions.'], ['Different definitions: rebates, completion or pooling', 'Yes. Compare definitions before numbers.', 1], ['Random variation', 'It is the same data.']] }], s: ['mlr140'] }
   ]

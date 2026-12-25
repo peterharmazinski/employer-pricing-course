@@ -7,7 +7,7 @@ const LAB = (() => {
   const each = (ids, months, f) => ids.flatMap((g, i) => months.map((m, j) => [g, m, f(i, j)]));
   const M4 = ['2026-05-01', '2026-06-01', '2026-07-01', '2026-08-01'], G = ['101', '102', '103'];
   const paid = [[88000, 91000, 84000, 90000], [60000, 71000, 66000, 69000], [41000, 38000, 45000, 40000]], prem = [[104000, 104000, 104000, 104000], [75000, 75000, 9000, 9000], [8000, 8000, 8000, 8000]];
-  const mm = [1000, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500], al = [488, 492, 505, 498, 510, 507, 452, 449, 460, 463, 458, 471, 466, 470];
+  const M6 = ['07', '08', '09', '10', '11', '12'].map(m => `2026-${m}-01`), mm = [1000, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500], al = [488, 492, 505, 498, 510, 507, 452, 449, 460, 463, 458, 471, 466, 470];
   return {
     'u1-6': {
       about: 'Group 101 is insured. Group 102 became self-funded in July, and after that its premium rows are stop loss premium only. Group 103 is self-funded.',
@@ -100,6 +100,62 @@ LEFT JOIN quote_version q
   ON   q.opp_id = o.opp_id AND q.is_final
 WHERE  o.status = 'LOST'
   AND  q.opp_id IS NULL;`, say: 'Opportunity 3 is missing from the first query. With it, the smaller band’s win rate would be 1 in 3, not 1 in 2.' }]
+    },
+    'u7-6': {
+      about: 'Group 201’s Z was raised by hand. Group 203 joined in July, so it has six months of data. Group 205’s Z was worked out from its 480 employees, not its members.',
+      p: { full_standard: '24000' },
+      t: {
+        rating_history: ['group_id T, employees I, members I, member_months I, z_used R', [['201', 27, 60, 720, .85], ['202', 230, 500, 6000, .5], ['203', 455, 1000, 6000, .71], ['204', 900, 2000, 24000, 1], ['205', 480, 1050, 12600, .49], ['206', 1400, 3000, 36000, 1], ['207', 115, 250, 3000, .35]]],
+        group_result: ['group_id T, member_months I, predicted_pmpm R, actual_pmpm R', [[390, 405], [400, 438], [410, 429], [470, 455], [480, 498], [490, 487], [580, 566], [600, 535], [620, 591]].map(([p, a], i) => [String(301 + i), 6000, p, a])]
+      },
+      alt: [
+        { l: 'Use members times 12', q: swap('1.0 * member_months /', '12.0 * members /'), say: 'Group 203 drops off the list. Its 0.71 was worked out with this same mistake, twelve months for a group that had six, so nothing looks wrong.' },
+        { l: 'Compare predicted with actual', q: () => `SELECT third,
+       COUNT(*) AS n,
+       SUM(actual_pmpm * member_months)
+       / SUM(predicted_pmpm * member_months) AS actual_to_predicted
+FROM  (SELECT r.*,
+              NTILE(3) OVER (ORDER BY predicted_pmpm) AS third
+       FROM   group_result r) t
+GROUP BY third
+ORDER BY third;`, say: 'The cheapest third came in 6% over its prediction and the dearest third 6% under. That is the pattern of too much credibility.' }]
+    },
+    'u8-6': {
+      about: 'Group 101 was covered from July. Group 102 joined in October. Claims are what had been paid by December 31.',
+      t: {
+        premium_month: ['group_id T, month T, earned_prem R', M6.flatMap((m, i) => [['101', m, 100000], ...(i > 2 ? [['102', m, 150000]] : [])]).sort((a, b) => a[0] - b[0])],
+        claims_month: ['group_id T, month T, paid_amt R, rebate_amt R', [[87120, 88200, 83420, 83660, 77350, 43500].map((v, i) => ['101', M6[i], v, 3000]), [124080, 114750, 64500].map((v, i) => ['102', M6[i + 3], v, 4500])].flat()],
+        completion: ['month T, factor R', [.99, .98, .97, .94, .85, .5].map((v, i) => [M6[i], v])]
+      },
+      alt: [
+        { l: 'Forget to complete the claims', q: swap('c.paid_amt / f.factor   -- complete each month', 'c.paid_amt'), say: 'Group 101 falls from 0.855 to 0.7421 and group 102 from 0.85 to 0.6441. The newer group falls further, because all its months are recent. It is not healthier; its bills are still on the way.' },
+        { l: 'Leave the rebates in', q: swap('   -- complete each month\n           - c.rebate_amt)         -- then take rebates off', ')'), say: 'Both ratios rise by 3 points. Two reports can differ this much on the same data, only because one takes rebates off.' }]
+    },
+    'u10-6': {
+      about: 'Member M1 had $600,000 of claims, and the stop loss carrier paid back the part over $200,000. M4’s care was in December, before the contract began.',
+      p: { deductible: '200000', contract_start: '2026-01-01', contract_end: '2026-12-31' },
+      t: {
+        claim_line: ['member_key T, line_type T, claim_type T, service_date T, paid_date T, paid_amt R', [['M1', 'CLAIM', 'MEDICAL', '2026-02-11', '2026-03-05', 400000], ['M1', 'CLAIM', 'MEDICAL', '2026-04-02', '2026-04-28', 200000], ['M1', 'REIMBURSEMENT', 'MEDICAL', '2026-04-02', '2026-06-10', -400000], ['M2', 'CLAIM', 'MEDICAL', '2026-05-06', '2026-06-01', 70000], ['M2', 'CLAIM', 'PHARMACY', '2026-07-09', '2026-07-09', 50000], ['M3', 'CLAIM', 'MEDICAL', '2026-08-14', '2026-09-15', 95000], ['M4', 'CLAIM', 'MEDICAL', '2025-12-20', '2026-01-15', 150000], ['M5', 'CLAIM', 'PHARMACY', '2026-03-03', '2026-03-03', 8000]]],
+        rx_fill: ['fill_year I, member_key T, days_supply I', [...[30, 30, 30, 30, 30].map((d, i) => [2025, i < 3 ? 'M5' : 'M6', d]), [2026, 'M5', 90], [2026, 'M6', 30], [2026, 'M6', 30], [2026, 'M6', 30]]]
+      },
+      alt: [
+        { l: 'Let the reimbursement in as a claim', q: swap("line_type = 'CLAIM'               -- reimbursements stay out\n  AND  service_date", 'service_date'), say: 'M1 shows $200,000 instead of $600,000, because the −$400,000 line was added in. That is the net cost to the employer, not the size of the claim.' },
+        { l: 'Count fills, then 30-day scripts', q: () => `SELECT fill_year,
+       COUNT(*)                AS fills,
+       SUM(days_supply) / 30.0 AS scripts_30_day
+FROM   rx_fill
+GROUP BY fill_year
+ORDER BY fill_year;`, say: 'Fills fell 20%, from 5 to 4. In 30-day scripts, use rose from 5 to 6, because one of the four fills covers 90 days.' }]
+    },
+    'u11-5': {
+      lead: 'The groups are made up. The limits and fees are the real ones.', about: 'No fee is listed for plan years ending after September 2027, so group D has none yet.',
+      t: {
+        plan_year: ['group_id T, begins T, ends T', [['A', '2025-10-01', '2026-09-30'], ['B', '2026-01-01', '2026-12-31'], ['C', '2026-07-01', '2027-06-30'], ['D', '2027-01-01', '2027-12-31']]],
+        reference_value: ['item T, value R, from_date T, to_date T', [['OOP_LIMIT_SELF_ONLY', 9200, '2025-01-01', '2025-12-31'], ['OOP_LIMIT_SELF_ONLY', 10600, '2026-01-01', '2026-12-31'], ['OOP_LIMIT_SELF_ONLY', 12000, '2027-01-01', '2027-12-31'], ['PCORI_FEE', 3.47, '2024-10-01', '2025-09-30'], ['PCORI_FEE', 3.84, '2025-10-01', '2026-09-30'], ['PCORI_FEE', 4.05, '2026-10-01', '2027-09-30']]]
+      },
+      alt: [
+        { l: 'Use the start date for both', q: swap('g.ends BETWEEN f.from_date AND f.to_date     -- goes by the end', 'g.begins BETWEEN f.from_date AND f.to_date'), say: 'Groups B and C now show $3.84 instead of $4.05. Group D shows $4.05, a fee that is not set for its year. No error, just wrong numbers.' },
+        { l: 'Swap LEFT JOIN for JOIN', q: q => q.replaceAll('LEFT JOIN', 'JOIN'), say: 'Group D disappears, because one of its values is missing. With LEFT JOIN it stays, and the blank tells you what to look up.' }]
     }
   };
 })();
@@ -129,7 +185,7 @@ const SQLRUN = (() => {
   let ready = null;
   const load = () => ready ||= new Promise((ok, no) => {
     if (self.initSqlJs) return ok(); const s = document.createElement('script'); s.src = 'sqljs-1.17.0.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('load')); }; document.head.append(s);
-  }).then(() => self.initSqlJs()).catch(e => { ready = null; throw e; });
+  }).then(() => self.initSqlJs({ useOldExtensionFunctions: false })).catch(e => { ready = null; throw e; });
   return { run, load, cols, plain };
 })();
 
@@ -145,7 +201,7 @@ function mountLab(el, esc, sql0) {
   <div class="row"><button type="button" class="btn go" data-a="run">Run</button><button type="button" class="btn" data-a="edit">Edit</button><button type="button" class="btn" data-a="reset" hidden>Reset</button></div>
   <div class="res" role="status"></div>
   <h3>Things to try</h3><div>${L.alt.map((a, i) => `<button type="button" class="opt" data-k="${i + 1}">${a.l}</button>`).join('')}</div>
-  <h3>The rows it reads</h3><p class="small">Made up. ${L.about}</p>${Object.entries(L.t).map(([n, [c, r]]) => `<details class="gl"><summary>${n} (${r.length} rows)</summary>${grid(SQLRUN.cols(c).map(x => x[0]), r)}</details>`).join('')}
+  <h3>The rows it reads</h3><p class="small">${L.lead || 'Made up.'} ${L.about}</p>${Object.entries(L.t).map(([n, [c, r]]) => `<details class="gl"><summary>${n} (${r.length} rows)</summary>${grid(SQLRUN.cols(c).map(x => x[0]), r)}</details>`).join('')}
   <p class="small">Runs in your browser with SQLite, and nothing is sent anywhere. DATE, DATE_TRUNC, DATEDIFF, LEFT, LEAST and GREATEST were added to it. Your warehouse may spell some of these differently.</p>`;
   const $ = q => el.querySelector(q), pre = $('pre'), ta = $('textarea'), res = $('.res'), base = new Set(sql0.split('\n'));
   const changed = () => s.sql !== sql0 || names.some(n => s.p[n] !== L.p[n]);

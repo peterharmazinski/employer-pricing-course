@@ -32,7 +32,18 @@ UNITS.push({
         { q: 'You compare a prospect’s pharmacy PMPM (from its PBM, gross) with your book (net of rebates). The prospect looks:', o: [['Too expensive', 'Yes. Put both on the same basis first.', 1], ['Too cheap', 'Gross is higher than net.'], ['Comparable', 'They measure different things.']] }], s: ['pbmlaw', 'pbmrule'] },
     { id: 'u10-6', t: 'Data angle: stop loss and pharmacy tables',
       try: { q: 'A self-funded group’s claims PMPM drops sharply in June. The claims system shows a −$400,000 line. What is it?', o: [['A refund from a hospital', 'Possible, but rarely that large.'], ['A stop loss reimbursement booked as a negative claim', 'Likely. It should be its own field.', 1], ['An error', 'Find out before removing it.']] },
-      b: ['<ul><li><b>Reimbursements</b>: keep them apart from claims, tied to the member, the contract year and the deductible. Report claims gross and net.</li><li><b>Stop loss claim tracking</b>: list members at 50% or more of the deductible. Carriers often require notice at that point, and it makes a useful alert.</li><li><b>Pharmacy key</b>: NDC, stored as 11 digits in billing data, with leading zeros (the FDA’s own form has 10, and is due to move to 12 in 2033). The same drug has many NDCs, so group by ingredient for analysis.</li><li><b>Medical drugs</b>: infusions given in a clinic are billed as medical, with a J-code. “Pharmacy cost” without them misses much of specialty.</li><li><b>Days supply</b>: a 90-day fill is one claim. Convert to 30-day scripts before comparing use.</li></ul>'],
+      b: ['<ul><li><b>Reimbursements</b>: keep them apart from claims, tied to the member, the contract year and the deductible. Report claims gross and net.</li><li><b>Stop loss claim tracking</b>: list members at 50% or more of the deductible. Carriers often require notice at that point, and it makes a useful alert.</li><li><b>Pharmacy key</b>: NDC, stored as 11 digits in billing data, with leading zeros (the FDA’s own form has 10, and is due to move to 12 in 2033). The same drug has many NDCs, so group by ingredient for analysis.</li><li><b>Medical drugs</b>: infusions given in a clinic are billed as medical, with a J-code. “Pharmacy cost” without them misses much of specialty.</li><li><b>Days supply</b>: a 90-day fill is one claim. Convert to 30-day scripts before comparing use.</li></ul>',
+        'This query makes the watch list: members at half the stop loss deductible or more, on a contract that covers claims both incurred and paid in the contract year.',
+        { lab: 'u10-6', sql: `SELECT member_key,
+       SUM(paid_amt)               AS gross_paid,
+       SUM(paid_amt) / :deductible AS share_of_deductible
+FROM   claim_line
+WHERE  line_type = 'CLAIM'               -- reimbursements stay out
+  AND  service_date >= :contract_start   -- incurred in the year
+  AND  paid_date    <= :contract_end     -- and paid in the year
+GROUP BY member_key
+HAVING SUM(paid_amt) >= 0.5 * :deductible
+ORDER BY gross_paid DESC;` }],
       q: [{ q: 'Scripts per member fell 20% after a mail-order program began. Did people take fewer drugs?', o: [['Yes', 'Check days supply before saying so.'], ['Not necessarily: 90-day fills replaced three 30-day fills', 'Right. Count days supply.', 1], ['It proves the program works', 'It proves that the unit changed.']] },
         { q: 'You track total specialty drug spend from pharmacy claims only. It is:', o: [['Understated', 'Yes. Clinic and hospital infusions sit in medical claims.', 1], ['Overstated', 'Pharmacy claims do not include the infusions.'], ['Exact', 'Only if there are no infusions.']] }] }
   ]
@@ -64,7 +75,20 @@ UNITS.push({
     { id: 'u11-5', t: 'Data angle: numbers with a date on them',
       try: { q: 'You find “maximum out-of-pocket: $10,600” hard-coded in a script. What is wrong with it?', o: [['Nothing; it is the law', 'It is the limit for plan years beginning in 2026. For those beginning in 2027 it is $12,000.'], ['It changes every year', 'Yes. It belongs in a table with effective dates.', 1], ['It should be a percent', 'It is a dollar limit.']] },
       b: ['Legal limits, fees and age curves change on different dates. Keep them in one reference table:', { tbl: [['Item', 'Value', 'Applies to'], ['Out-of-pocket limit, self-only', '$10,600', 'Plan years that begin in 2026'], ['Out-of-pocket limit, self-only', '$12,000', 'Plan years that begin in 2027'], ['PCORI fee', '$3.84', 'Plan years ending Oct 2025 to Sep 2026'], ['PCORI fee', '$4.05', 'Plan years ending Oct 2026 to Sep 2027']] },
-        'Note the different clocks: one goes by when the plan year <i>begins</i>, the other by when it <i>ends</i>. A group renewing July 1, 2026 uses the $10,600 limit until June 2027, but its plan year ends June 30, 2027, so it pays the $4.05 fee. Look up shows the current figures this course uses, with sources and dates.'],
+        'Note the different clocks: one goes by when the plan year <i>begins</i>, the other by when it <i>ends</i>. A group renewing July 1, 2026 uses the $10,600 limit until June 2027, but its plan year ends June 30, 2027, so it pays the $4.05 fee. Look up shows the current figures this course uses, with sources and dates.',
+        { lab: 'u11-5', sql: `SELECT g.group_id,
+       g.begins,
+       g.ends,
+       o.value AS oop_limit,
+       f.value AS pcori_fee
+FROM   plan_year g
+LEFT JOIN reference_value o
+  ON   o.item = 'OOP_LIMIT_SELF_ONLY'
+ AND   g.begins BETWEEN o.from_date AND o.to_date   -- goes by the start
+LEFT JOIN reference_value f
+  ON   f.item = 'PCORI_FEE'
+ AND   g.ends BETWEEN f.from_date AND f.to_date     -- goes by the end
+ORDER BY g.begins;` }],
       q: [{ q: 'A plan year runs October 1, 2025 to September 30, 2026. Which PCORI rate applies?', o: [['$3.84', 'Yes, it ends before October 1, 2026.', 1], ['$4.05', 'That is for years ending from October 1, 2026.'], ['$3.47', 'That was for years ending before October 1, 2025.']] },
         { q: 'Where should such values live?', o: [['In each report’s code', 'Then they will disagree by next year.'], ['In a dated reference table with a source for each row', 'Yes.', 1], ['In the analyst’s memory', 'Not even in the actuary’s.']] }], s: ['pcori', 'pcori27', 'oop27'] }
   ]

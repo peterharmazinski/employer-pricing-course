@@ -18,7 +18,7 @@ Progress is kept in the browser's local storage, on that device only. Nothing is
 
 ## Runnable SQL
 
-Seven lessons have a query you can run, edit and break. `docs/lab.js` holds the made-up rows, `docs/lab-out.js` the example outputs, and [sql.js](https://github.com/sql-js/sql.js) 1.17.0 (SQLite, MIT license) runs them in the browser. It loads the first time someone presses Run.
+Eleven lessons have a query you can run, edit and break. `docs/lab.js` holds the made-up rows, `docs/lab-out.js` the example outputs, and [sql.js](https://github.com/sql-js/sql.js) 1.17.0 (SQLite, MIT license) runs them in the browser. It loads the first time someone presses Run.
 
 ## Tests
 

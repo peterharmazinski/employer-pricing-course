@@ -4,7 +4,7 @@ const { LAB, SQLRUN } = require(D + 'lab.js'), ctx = { UNITS: [] }; vm.createCon
 vm.runInContext(['calc.js', 'widgets.js', 'units-1.js', 'units-2.js', 'units-3.js', 'units-4.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n').replace(/^const UNITS/m, 'var UNITS') + ';globalThis.UU=UNITS', ctx);
 const Q = {}; ctx.UU.forEach(u => u.L.forEach(l => l.b.forEach(b => { if (b.lab) Q[b.lab] = b.sql; if (b.sql && !b.lab) throw new Error('query without rows ' + l.id); if (b.lab && b.lab !== l.id) throw new Error('lab id ' + l.id); })));
 module.exports = { LAB, Q, SQLRUN };
-if (require.main === module) require(D + 'sqljs-1.17.0.js')().then(SQL => {
+if (require.main === module) require(D + 'sqljs-1.17.0.js')({ useOldExtensionFunctions: false }).then(SQL => {
   const out = {}; for (const id in LAB) { const L = LAB[id]; out[id] = [{}, ...L.alt].map(a => { const { c, r } = SQLRUN.run(SQL, L, a.q ? a.q(Q[id]) : Q[id], { ...L.p, ...a.p }); return { c, r }; }); }
   if (Object.keys(Q).sort().join() !== Object.keys(LAB).sort().join()) throw new Error('lessons and rows differ');
   const f = D + 'lab-out.js', txt = '/* Written by tests/lab.js from real runs. Do not edit by hand. */\nconst LAB_OUT = {\n' + Object.entries(out).map(([k, v]) => `  '${k}': ${JSON.stringify(v)}`).join(',\n') + '\n};\n';
