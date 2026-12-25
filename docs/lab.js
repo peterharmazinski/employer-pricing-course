@@ -139,7 +139,7 @@ ORDER BY third;`, say: 'The cheapest third came in 6% over its prediction and th
         rx_fill: ['fill_year I, member_key T, days_supply I', [...[30, 30, 30, 30, 30].map((d, i) => [2025, i < 3 ? 'M5' : 'M6', d]), [2026, 'M5', 90], [2026, 'M6', 30], [2026, 'M6', 30], [2026, 'M6', 30]]]
       },
       alt: [
-        { l: 'Let the reimbursement in as a claim', q: swap("line_type = 'CLAIM'               -- reimbursements stay out\n  AND  service_date", 'service_date'), say: 'M1 shows $200,000 instead of $600,000, because the −$400,000 line was added in. That is the net cost to the employer, not the size of the claim.' },
+        { l: 'Let the reimbursement in as a claim', q: swap("line_type = 'CLAIM'               -- reimbursements stay out\n  AND  service_date", 'service_date'), say: 'M1 shows $200,000 instead of $600,000, because the negative $400,000 line was added in. That is the net cost to the employer, not the size of the claim.' },
         { l: 'Count fills, then 30-day scripts', q: () => `SELECT fill_year,
        COUNT(*)                AS fills,
        SUM(days_supply) / 30.0 AS scripts_30_day
@@ -155,7 +155,7 @@ ORDER BY fill_year;`, say: 'Fills fell 20%, from 5 to 4. In 30-day scripts, use 
       },
       alt: [
         { l: 'Use the start date for both', q: swap('g.ends BETWEEN f.from_date AND f.to_date     -- goes by the end', 'g.begins BETWEEN f.from_date AND f.to_date'), say: 'Groups B and C now show $3.84 instead of $4.05. Group D shows $4.05, a fee that is not set for its year. No error, just wrong numbers.' },
-        { l: 'Swap LEFT JOIN for JOIN', q: q => q.replaceAll('LEFT JOIN', 'JOIN'), say: 'Group D disappears, because one of its values is missing. With LEFT JOIN it stays, and the blank tells you what to look up.' }]
+        { l: 'Swap LEFT JOIN for JOIN', q: q => q.replaceAll('LEFT JOIN', 'JOIN'), say: 'Group D disappears, because one of its values is missing. With LEFT JOIN it stays, and the NULL tells you what to look up.' }]
     }
   };
 })();
