@@ -95,7 +95,7 @@ pre{background:var(--panel);border-radius:12px;padding:14px;font:14px/1.5 ui-mon
 .sqlab{margin:14px 0 20px}.sqlab .row{margin:12px 0}.sqlab pre{margin-bottom:10px}.sqlab mark{background:var(--yel);color:var(--onyel);border-radius:3px;padding:1px 0}
 .par{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.par label{font:14px ui-monospace,Menlo,Consolas,monospace}.par input{flex:1 1 130px;max-width:220px;min-height:44px;border:1.5px solid var(--mute);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
 .res{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding-top:10px;margin:16px 0;overflow-wrap:break-word}.res .cap{margin:0}.res .x{color:var(--bad)}
-table.sql{width:auto;min-width:60%;font-size:14px}table.sql th,table.sql td{padding:6px 16px 6px 0;white-space:nowrap}table.sql i{color:var(--mute)}
+table.sql{width:auto;min-width:60%;font-size:14px}table.sql th,table.sql td{padding:6px 16px 6px 0;white-space:nowrap}table.sql i{color:var(--mute)}table.sql th:last-child,table.sql td:last-child{padding-right:0}.sqlab .gl+p{margin-top:14px}
 /* look up */
 .find{width:100%;min-height:50px;border:1.5px solid var(--mute);border-radius:10px;background:var(--bg);padding:0 14px;font-size:17px;margin:14px 0 6px}
 .gl{border-bottom:1px solid var(--line)}.gl summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;padding:8px 0;list-style:none;justify-content:space-between;gap:12px}.gl summary::after{content:"+";color:var(--mute);font-weight:400;font-size:20px}.gl[open] summary::after{content:"−"}
@@ -107,6 +107,7 @@ table.sql{width:auto;min-width:60%;font-size:14px}table.sql th,table.sql td{padd
 .steps{list-style:none;padding:0;margin:14px 0;display:flex;gap:5px}.steps li{flex:1;height:8px;border-radius:5px;background:var(--line);margin:0}.steps li.on{background:var(--ink)}.steps li.now{background:var(--yel);outline:1.5px solid var(--ink)}
 @media(prefers-reduced-motion:no-preference){.meter i,.wf .t i,.hb .t i{transition:width .2s,left .2s}}
 .kv td+td,.kv th+th{text-align:end}
+@media(max-width:420px){table.sql{font-size:13px}table.sql th{font-size:13px}table.sql th:not(:last-child),table.sql td:not(:last-child){padding-right:10px}}
 @media(max-width:380px){th,td{padding-right:8px}.wf .r,.hb .r{grid-template-columns:minmax(0,36%) minmax(0,1fr) 56px;font-size:13px}.brand{font-size:14px}#save{font-size:12px}}
 
 textarea.code{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;font:16px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--mute);border-radius:10px;overflow-wrap:anywhere;resize:vertical}

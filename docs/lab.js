@@ -157,7 +157,7 @@ function mountLab(el, esc, sql0) {
     res.innerHTML = '<p>Running. The first run loads the SQL engine, about half a megabyte.</p>';
     try { SQL = await SQLRUN.load(); } catch (e) {
       const known = same ? k : !changed() ? 0 : null; if (known != null) { show('Output from an earlier run:', LAB_OUT[id][known], say); }
-      else res.innerHTML = ''; res.insertAdjacentHTML('afterbegin', '<p><b class="x">The SQL engine did not load.</b> Check your connection and press Run again.</p>'); return;
+      else res.innerHTML = ''; res.insertAdjacentHTML('afterbegin', `<p><b class="x">The SQL engine did not load.</b> ${e.message === 'load' ? 'Check your connection and press Run again.' : 'This browser would not start it.'}</p>`); return;
     }
     if (!el.isConnected) return;
     try { show('Result:', SQLRUN.run(SQL, L, sql, p), say); } catch (e) { res.innerHTML = `<p><b class="x">The query did not run.</b> The database says: ${esc(e.message || e)}</p>`; }

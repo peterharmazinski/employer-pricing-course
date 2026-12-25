@@ -85,7 +85,7 @@ function pProgress() {
 /* ---- review schedule ---- */
 function grade(id, ok, map = 'q') { const p = st[map][id] || { b: 0, n: 0, r: 0 }, b = ok ? Math.min(GAPS.length - 1, p.n ? p.b + 1 : 1) : 0; st[map][id] = { b, n: p.n + 1, r: p.r + (ok ? 1 : 0), t: now(), due: today0() + GAPS[b] * DAY }; save(); }
 const dueList = () => Object.keys(st.q).filter(k => QS[k] && st.q[k].due <= now()).sort((a, b) => st.q[a].due - st.q[b].due);
-function badge() { const n = dueList().length, b = $id('due'); b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', n + ' questions due'); }
+function badge() { const n = dueList().length, b = $id('due'); b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', n + (n === 1 ? ' question due' : ' questions due')); }
 
 /* ---- text and blocks ---- */
 const rich = s => String(s).replace(/\[\[([a-z0-9]+)\|([^\]]+)\]\]/g, (_, k, t) => { if (!GL[k]) throw new Error('term ' + k); return `<button type="button" class="term" data-term="${k}">${t}</button>`; });
