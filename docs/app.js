@@ -96,7 +96,7 @@ function block(b) {
   if (typeof b === 'string') return /^<(ul|ol|p|div|h3)/.test(b) ? rich(b) : `<p>${rich(b)}</p>`;
   if (b.h) return `<h2>${b.h}</h2>`; if (b.calc) return calc(b.calc); if (b.w) return `<section class="wg" data-w="${b.w}"></section>`;
   if (b.note) return `<div class="note"><b>${b.note}</b><p>${rich(b.x)}</p></div>`; if (b.vary) return `<div class="note"><b>Varies by carrier</b><p>${rich(b.vary)}</p></div>`;
-  if (b.sql) return `<pre tabindex="0" aria-label="Example query"><code>${esc(b.sql)}</code></pre>`; if (b.tbl) return table(b.tbl); if (b.html) return b.html; throw new Error('block');
+  if (b.lab) return `<section class="sqlab" data-lab="${b.lab}"></section>`; if (b.sql) return `<pre tabindex="0" aria-label="Example query"><code>${esc(b.sql)}</code></pre>`; if (b.tbl) return table(b.tbl); if (b.html) return b.html; throw new Error('block');
 }
 const srcs = a => a && a.length ? `<div class="srcs"><b>Sources</b><ul>${a.map(k => { if (!SRC[k]) throw new Error('src ' + k); return `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a></li>`; }).join('')}</ul></div>` : '';
 
@@ -111,6 +111,8 @@ function mount(el) {
     else $id(`w-${k}-${c.id}`).addEventListener('input', e => { s[c.id] = +e.target.value; $id(`o-${k}-${c.id}`).textContent = c.f(s[c.id]); draw(); }); });
   draw(); if (self.ResizeObserver) { let last = view.clientWidth; const ro = new ResizeObserver(() => { if (Math.abs(view.clientWidth - last) > 4) { last = view.clientWidth; draw(); } }); ro.observe(view); }
 }
+
+const labs = l => app.querySelectorAll('[data-lab]').forEach(el => mountLab(el, esc, l.b.find(b => b.lab === el.dataset.lab).sql));
 
 /* ---- questions ---- */
 function parse(t) { t = String(t).trim().replace(/[$,%\s]/g, '').replace(/−/g, '-'); const m = /^(-?\d*\.?\d+)([kmKM]?)$/.exec(t); return m ? +m[1] * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1) : NaN; }
@@ -175,7 +177,7 @@ function pLesson(l) {
   app.innerHTML = `<div class="crumb"><a href="#unit-${l.ui + 1}">Unit ${l.ui + 1}: ${l.u.t}</a><span>${l.li + 1} of ${l.u.L.length}</span></div><h1 tabindex="-1">${l.t}</h1><div id="try"></div><div id="body">${l.b.map(block).join('')}</div><h2>Check yourself</h2><div id="chk"></div>${srcs(l.s)}
   <div class="end"><p class="small" id="left" role="status"></p><div class="row"><button type="button" class="btn go" id="fin">${nx ? 'Finish and go on' : 'Finish the last lesson'}</button>${pv ? `<a class="btn" href="#${pv.id}">Previous</a>` : ''}</div>${nx ? `<p class="small">Next: ${nx.t}</p>` : ''}</div>`;
   ask($id('try'), l.try, { try: 1, lab: 'Try this first' });
-  app.querySelectorAll('[data-w]').forEach(mount); let left = l.q.length;
+  app.querySelectorAll('[data-w]').forEach(mount); labs(l); let left = l.q.length;
   const tell = () => { $id('left').textContent = left ? `${left} question${left > 1 ? 's' : ''} still open. You can finish anyway and meet ${left > 1 ? 'them' : 'it'} in Practice.` : 'All questions answered. They come back in Practice when you are due to see them.'; }; tell();
   const seen = new Set(); l.q.forEach((q, i) => { const id = l.id + 'q' + i; ask($id('chk'), q, { lab: `Question ${i + 1} of ${l.q.length}`, cb: ok => { seen.add(id); grade(id, ok); }, fin: () => { left--; tell(); } }); });
   $id('fin').addEventListener('click', () => { l.q.forEach((q, i) => { const id = l.id + 'q' + i; if (!seen.has(id) && !st.q[id]) st.q[id] = { b: 0, n: 0, r: 0, t: now(), due: today0() }; }); st.done[l.id] ||= now(); if (nx) { st.last = nx.id; st.lastT = now(); } save(); go(nx && nx.ui === l.ui ? nx.id : 'unit-' + (nx ? nx.ui + 1 : l.ui + 1)); });
@@ -235,8 +237,8 @@ function render() {
 addEventListener('hashchange', render);
 // when a new version replaces the page, keep numbers that were typed but not yet checked
 const boxes = () => [...app.querySelectorAll('.num input')];
-document.addEventListener('input', () => { try { self.claude?.hot?.snapshot(() => ({ r: route(), v: boxes().map(b => b.value) })); } catch (e) {} });
-const restore = d => { if (d && d.r === route() && Array.isArray(d.v)) boxes().forEach((b, i) => { if (!b.value && typeof d.v[i] === 'string') b.value = d.v[i]; }); };
+document.addEventListener('input', () => { try { self.claude?.hot?.snapshot(() => ({ r: route(), v: boxes().map(b => b.value), s: labState[route()] })); } catch (e) {} });
+const restore = d => { if (d && d.r === route() && Array.isArray(d.v)) boxes().forEach((b, i) => { if (!b.value && typeof d.v[i] === 'string') b.value = d.v[i]; }); if (d && d.s && d.r === route() && LAB[d.r] && typeof d.s.sql === 'string') { labState[d.r] = d.s; const h = app.querySelector('[data-lab]'), c = h.cloneNode(false); h.replaceWith(c); labs(BY[d.r]); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) push(); });
 st = merge(local.get(), null); render(); badge(); connect();
 try { self.claude?.hot?.ready?.(restore); } catch (e) {}

@@ -121,7 +121,7 @@ UNITS.push({
     { id: 'u9-8', t: 'Data angle: a presale data model',
       try: { q: 'One prospect gets three quote versions in a month, and only the final one can be marked sold. Your win-rate query counts rows. The win rate is:', o: [['Too low', 'Yes. One opportunity shows as three quotes with one sale at most.', 1], ['Too high', 'Extra unsold versions add to the bottom.'], ['Right', 'Only with one row per opportunity.']] },
       b: ['Keep four levels apart: <b>opportunity</b> (one employer, one effective date), <b>quote version</b>, <b>plan option</b>, and <b>sold case</b>.', { tbl: [['Store on each version', 'So you can ask'], ['Formula rate and quoted rate', 'How much are we discounting, and where?'], ['Z by formula and Z used', 'How often is it overridden?'], ['Completion, trend, network assumptions', 'Which were off?'], ['Incumbent rate and renewal, if known', 'How far from the market were we?'], ['Data quality flags', 'Does thin data lead to worse results?'], ['Status, reason lost, dates', 'Where do we lose, and when?']] },
-        { sql: `SELECT size_band,
+        { lab: 'u9-8', sql: `SELECT size_band,
        COUNT(*)                                       AS opportunities,
        AVG(CASE WHEN sold THEN 1.0 ELSE 0 END)        AS win_rate,
        SUM(quoted_prem) / SUM(formula_prem) - 1       AS avg_discount
@@ -130,7 +130,8 @@ FROM   (SELECT o.*, q.quoted_prem, q.formula_prem
         JOIN   quote_version q
           ON   q.opp_id = o.opp_id AND q.is_final) t   -- exactly one final version each; test for it
 WHERE  status IN ('SOLD', 'LOST')      -- leave out open cases
-GROUP BY size_band;` }, 'A lost opportunity with no version marked final drops out of this query, which raises the win rate, so count them. The average discount comes out negative when quotes are below formula.', 'Report win rate by cases <i>and</i> by members. Winning many small cases and losing the large ones looks fine in one and poor in the other.'],
+GROUP BY size_band
+ORDER BY size_band;` }, 'A lost opportunity with no version marked final drops out of this query, which raises the win rate, so count them. The average discount comes out negative when quotes are below formula.', 'Report win rate by cases <i>and</i> by members. Winning many small cases and losing the large ones looks fine in one and poor in the other.'],
       q: [{ q: 'Why leave open cases out of the win rate?', o: [['They have not lost yet, but would count as not sold', 'Yes. They pull the newest months down every time.', 1], ['They are too small', 'Size is not the reason.'], ['They have no price', 'They may well have one.']] },
         { q: 'You want to know if discounts were justified. What do you compare?', o: [['Discount with win rate', 'That shows whether they sold, not whether they were right.'], ['Discount with later actual-to-expected against the <i>formula</i> rate', 'Yes. If discounted groups run as the formula said, the discounts were given away.', 1], ['Discount with group size', 'Interesting, but not a test.']] }] }
   ]

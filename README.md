@@ -16,6 +16,10 @@ The site is the `docs` folder. In the repository's Settings, open Pages, choose 
 
 Progress is kept in the browser's local storage, on that device only. Nothing is sent anywhere. "Back up, move or erase your progress" at the foot of the Learn page copies it as one line of text that can be pasted into another browser.
 
+## Runnable SQL
+
+Seven lessons have a query you can run, edit and break. `docs/lab.js` holds the made-up rows, `docs/lab-out.js` the example outputs, and [sql.js](https://github.com/sql-js/sql.js) 1.17.0 (SQLite, MIT license) runs them in the browser. It loads the first time someone presses Run.
+
 ## Tests
 
 ```
@@ -24,6 +28,7 @@ node tests/full.js
 node tests/full.js drills
 node tests/save.js
 node tests/lint.js
+node tests/lab.js          # checks the example outputs; add "write" to store new ones
 ```
 
 For layout in a real browser, copy `tests/phone.html` beside `index.html`, serve the folder and open `phone.html?w=360`.

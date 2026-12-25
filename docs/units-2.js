@@ -30,7 +30,7 @@ UNITS.push({
         { q: 'You build a dashboard for employers showing claimants over $50K. What is the best design?', o: [['Name, diagnosis and date of birth', 'That shares far more than an employer may normally see.'], ['Cost bands and broad condition groups, with small counts hidden', 'Right, and have the privacy team agree the rules.', 1], ['No claimant information at all', 'Employers and brokers expect some view. The answer is to limit it, not remove it.']] }], s: ['privacy'] },
     { id: 'u4-5', t: 'Data angle: claims by person',
       try: { q: 'You sum claims by member ID and find nobody above $250K, though the group’s total is high. What could be hiding a large claimant?', o: [['One person has two member IDs', 'Yes. A plan change or a new ID splits their claims in two.', 1], ['The deductible', 'It lowers paid amounts slightly, not by hundreds of thousands.'], ['Trend', 'Trend does not hide a person.']] },
-      b: ['Pooling needs a total per person across the whole period. Use the most stable person key you have, not the ID printed on a card.', { sql: `WITH person AS (
+      b: ['Pooling needs a total per person across the whole period. Use the most stable person key you have, not the ID printed on a card.', { lab: 'u4-5', sql: `WITH person AS (
   SELECT group_id, person_key, SUM(paid_amt) AS paid
   FROM   claim_line
   WHERE  service_date BETWEEN :exp_start AND :exp_end
@@ -40,7 +40,8 @@ SELECT group_id,
        SUM(LEAST(paid, :pooling_point))              AS capped,
        SUM(GREATEST(paid - :pooling_point, 0))       AS pooled_out
 FROM   person
-GROUP BY group_id;` },
+GROUP BY group_id
+ORDER BY group_id;` },
         'In Tableau the person step is a level of detail expression: <code>{ FIXED [Group], [Person Key] : SUM([Paid]) }</code>. Cap that result, then add up.',
         '<ul><li>Decide whether to complete claims before or after capping. This course completes everything first, which is simple but also grosses up a large claim that may already be fully paid. Many actuaries cap first and complete only the rest, because large claims pay on their own pattern.</li><li>Include pharmacy, or large drug claimants vanish.</li><li>In a period shorter than 12 months, fewer people reach a yearly pooling point. Carriers either scale the point or adjust the charge. Check that point, period and charge match.</li></ul>'],
       q: [{ q: 'You cap each claim <i>line</i> at $250K instead of each person. What happens?', o: [['Too little is pooled', 'Yes. A person with twenty $40K lines has $800K but no single line above the cap.', 1], ['Too much is pooled', 'Lines are smaller than people, so fewer pass the cap.'], ['Same result', 'Only if everyone above the cap got there on a single claim line.']] },
@@ -79,10 +80,11 @@ UNITS.push({
         { q: 'Observed trend is 9.0% but the pricing trend is 7.5%. What is the best question?', o: [['“Why are you ignoring the data?”', 'They may not be. Observed trend may contain a one-time event.'], ['“What in last year’s 9.0% do you expect not to repeat?”', 'Yes. It invites the reasoning, which may be a contract or a bad flu season.', 1], ['“Can we use the average, 8.25%?”', 'Splitting the difference has no reasoning behind it.']] }] },
     { id: 'u5-6', t: 'Data angle: a trend chart people can trust',
       try: { q: 'Which line best shows whether cost is growing?', o: [['Monthly paid PMPM', 'Noise, seasons and missing claims are all in there.'], ['Rolling 12-month allowed PMPM, completed, large claims capped', 'Yes. Each choice removes one distraction.', 1], ['Total claims by quarter', 'That grows when membership grows.']] },
-      b: [{ sql: `SELECT month,
+      b: [{ lab: 'u5-6', sql: `SELECT month,
        SUM(allowed_completed) OVER w / SUM(member_months) OVER w AS r12_pmpm
 FROM   monthly
-WINDOW w AS (ORDER BY month ROWS BETWEEN 11 PRECEDING AND CURRENT ROW);` },
+WINDOW w AS (ORDER BY month ROWS BETWEEN 11 PRECEDING AND CURRENT ROW)
+ORDER BY month;` },
         '<ul><li>Sum the parts over the window, then divide. Do not average twelve PMPMs.</li><li>Leave out the first 11 points: they cover less than a year.</li><li>A rolling 12 is slow. A change in January shows fully only in December, so show monthly values faintly behind it.</li><li>If a month is missing, ROWS silently covers more than a year. Build from a calendar table.</li></ul>',
         'Write the choices on the chart: allowed or paid, completed through which date, capped at what amount. Two trend charts that disagree often differ in one of those three, or in which groups and which claims (pharmacy, rebates) they include.'],
       q: [{ q: 'A rolling 12 PMPM starts to rise in March. When did the change behind it happen?', o: [['Exactly in March', 'The line moves a little with each new month, so it may show late.'], ['In March or a little before; look at the monthly values', 'Right. Rolling averages delay and smooth.', 1], ['A year earlier', 'That is when a month <i>leaves</i> the window. It can also move the line, so check both ends.']] },
@@ -128,7 +130,7 @@ UNITS.push({
     { id: 'u6-7', t: 'Data angle: factor tables',
       try: { q: 'You join members to an age factor table with bands 0–18, 19–34, 35–49, 50–64. Some members drop out. Who?', o: [['Newborns', 'They fall in 0–18, if their age is calculated.'], ['People 65 and over', 'Yes: active employees can be older than 64. An inner join loses them quietly.', 1], ['Nobody', 'Check the top band.']] },
       b: ['Rating is a chain of lookups: member to age band, ZIP to area, plan to relativity, SIC to industry. Most errors are lookup errors.', '<ul><li><b>Effective dates</b>: factor tables change. Join by date, not to the latest version.</li><li><b>ZIP codes as numbers</b>: Boston’s 02109 becomes 2109, and its first three characters are then 210, which is in Maryland. The match is wrong and nothing warns you. Store ZIPs as text and count any that are not five characters.</li><li><b>Default values</b>: a missing area that falls back to 1.00 looks fine and is wrong. Count the defaults.</li><li><b>Age on which date?</b> Fix a reference date, usually the effective date.</li></ul>',
-        { sql: `SELECT COUNT(*)                                   AS members,
+        { lab: 'u6-7', sql: `SELECT COUNT(*)                                   AS members,
        COUNT(*) FILTER (WHERE a.factor IS NULL)   AS no_age_factor,
        COUNT(*) FILTER (WHERE r.factor IS NULL)   AS no_area_factor
 FROM   census c

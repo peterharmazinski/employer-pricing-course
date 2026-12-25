@@ -47,7 +47,7 @@ UNITS.push({
     { id: 'u1-6', t: 'Data angle: funding type changes every metric',
       try: { q: 'Your query finds groups with claims and no premium. What are they most likely to be?', o: [['Data errors to delete', 'Do not delete them. They are probably real groups.'], ['Self-funded groups', 'Yes. Their claims flow through the same tables, but there is no premium.', 1], ['Groups that have not paid their bill', 'Possible for one or two, not a whole segment.']] },
       b: ['Funding type usually sits on the group or contract record, and it can change at renewal. Always join it <b>by date</b>. A group that moved from insured to self-funded in July needs both labels in one year.',
-        { sql: `-- insured groups only, funding type as of each month
+        { lab: 'u1-6', sql: `-- insured groups only, funding type as of each month
 -- paid basis: unit 8 shows a fairer version
 -- both monthly tables must hold ONE row per group and month
 SELECT f.group_id,
@@ -60,7 +60,8 @@ JOIN   funding_history f
 JOIN   claims_month  c ON c.group_id = g.group_id AND c.month = g.month
 JOIN   premium_month p ON p.group_id = g.group_id AND p.month = g.month
 WHERE  f.funding_type = 'INSURED'
-GROUP BY f.group_id;` },
+GROUP BY f.group_id
+ORDER BY f.group_id;` },
         'Table and field names here are invented; yours will differ. Three traps to look for: a claims table split by claim type, which repeats the premium row for each type, so total each table to group and month first; a group with two overlapping funding rows, which doubles its dollars; and stop loss reimbursements stored as negative claims, which make a self-funded group look cheaper than it is.'],
       q: [{ q: 'The funding table holds only the <i>current</i> value for each group. What goes wrong in a three-year trend chart?', o: [['Nothing', 'Groups that changed funding would have all their history filed under today’s label.'], ['Past months get today’s funding type, so segments change under you', 'Right. Groups that left insured vanish from its history too.', 1], ['Member counts double', 'That comes from overlapping rows, a different problem.']] },
         { q: 'In the query above, what does a month with premium but no claims row do?', o: [['It is dropped, which raises the loss ratio', 'Yes. The inner join loses that month’s premium. Use a left join and treat missing claims as zero.', 1], ['It counts as zero claims', 'Only with a left join.'], ['It causes an error', 'It is silent, which is worse.']] }] }
@@ -104,14 +105,15 @@ UNITS.push({
         { q: 'You compare two carriers’ family rates and one is 8% lower. Is that carrier cheaper?', o: [['Yes', 'Its single rate may be higher. Tier rates depend on the ratios chosen.'], ['Not necessarily; compare total premium on the same census', 'Right. Multiply each tier rate by the same counts and compare totals.', 1], ['No, it is dearer', 'You cannot tell from one tier.']] }] },
     { id: 'u2-6', t: 'Data angle: building member months',
       try: { q: 'An eligibility table has one row per coverage span. Ana has two rows: January to June, and June to December. How many member months does a simple sum give her?', o: [['12', 'June is in both rows, so a simple sum counts it twice.'], ['13', 'Yes. Overlapping spans inflate the denominator and lower every PMPM.', 1], ['6', 'Both rows count.']] },
-      b: ['The safest build is one row per member per month, made by joining spans to a calendar and removing duplicates.', { sql: `SELECT cal.month,
+      b: ['The safest build is one row per member per month, made by joining spans to a calendar and removing duplicates.', { lab: 'u2-6', sql: `SELECT cal.month,
        e.group_id,
        COUNT(DISTINCT e.member_id) AS member_months
 FROM   calendar cal                -- one row per month
 JOIN   eligibility e
   ON   e.eff_date  <= cal.day_15   -- covered on the 15th
  AND   COALESCE(e.term_date, DATE '9999-12-31') >= cal.day_15  -- blank = still covered
-GROUP BY cal.month, e.group_id;` },
+GROUP BY cal.month, e.group_id
+ORDER BY cal.month, e.group_id;` },
         'Current members often have a blank end date. Without the COALESCE a comparison with a blank is never true, and they would all disappear.', 'Then check it before anyone uses it:', '<ul><li>Members per subscriber should be steady, often around 2.</li><li>Month-to-month changes should be small except in the renewal month.</li><li>Every claim should match a covered member. Claims with no eligibility often mean the wrong ID or a retroactive change.</li></ul>',
         { note: 'Retroactive changes', x: 'Employers report joiners and leavers late. The same month can show different member months in two extracts. Store the extract date, so a changed PMPM can be explained.' }],
       q: [{ q: 'You join claims to eligibility on member ID and month, then sum member months from the result. Why is the denominator wrong?', o: [['Members with no claims are lost, and members with several claims repeat', 'Yes. Always total exposure and claims separately, then join the totals.', 1], ['IDs do not match', 'They may match perfectly and it is still wrong.'], ['It is correct', 'Try a month with two members: one with three claims, one with none. The join gives 3, not 2.']] },
@@ -153,13 +155,14 @@ UNITS.push({
         { q: 'A manager sees the last two months fall 30% on a paid-claims chart and asks if costs are improving. Best answer?', o: [['“Yes, it looks good.”', 'The fall is almost surely missing claims.'], ['“Those months are not complete yet. After completion they are in line with the rest.”', 'Right, and then change the chart so nobody has to ask.', 1], ['“The data is wrong.”', 'It is right for what it shows: claims paid so far.']] }], s: ['ibnr'] },
     { id: 'u3-6', t: 'Data angle: a triangle in SQL',
       try: { q: 'To build a lag triangle, what do you need from each claim line?', o: [['Service date, paid date, paid amount', 'Yes, plus something to split by, such as claim type.', 1], ['Billed amount and provider', 'Neither affects timing.'], ['Diagnosis and member', 'Useful elsewhere, not here.']] },
-      b: [{ sql: `SELECT DATE_TRUNC('month', service_date) AS incurred_month,
+      b: [{ lab: 'u3-6', sql: `SELECT DATE_TRUNC('month', service_date) AS incurred_month,
        DATEDIFF('month', service_date, paid_date) AS lag,
        claim_type,
        SUM(paid_amt) AS paid
 FROM   claim_line
 WHERE  paid_date <= :valuation_date
-GROUP BY 1, 2, 3;` }, 'A running sum over lag gives the cumulative triangle. Completion factors come from comparing each lag with the next, across many incurred months.', 'Some pairs of month and lag have no payments, so they have no row. Join to a full grid of months and lags first, and fill a gap with zero only where that lag had been reached by the valuation date. Otherwise the running sum has holes.',
+GROUP BY 1, 2, 3
+ORDER BY 1, 2, 3;` }, 'A running sum over lag gives the cumulative triangle. Completion factors come from comparing each lag with the next, across many incurred months.', 'Some pairs of month and lag have no payments, so they have no row. Join to a full grid of months and lags first, and fill a gap with zero only where that lag had been reached by the valuation date. Otherwise the running sum has holes.',
         '<ul><li><b>Adjustments and reversals</b>: a claim may be paid, reversed and paid again. Keep every transaction with its own paid date; do not keep only the final version, or history will change.</li><li><b>Hospital stays</b>: use admission or discharge date consistently.</li><li><b>Valuation date</b>: store it with the output. A triangle without one cannot be reproduced.</li></ul>'],
       q: [{ q: 'You keep only the latest version of each claim, with its latest paid date. What happens to the triangle?', o: [['Claims look slower than they were', 'Yes. A January payment corrected in June moves entirely to June, so early lags look empty.', 1], ['Nothing', 'The date of the original payment is lost.'], ['Claims look faster', 'Dates move later, not earlier.']] },
         { q: 'Why filter on <code>paid_date &lt;= :valuation_date</code> even when loading all data?', o: [['To see exactly what was known on that day', 'Right. It lets you test past estimates honestly.', 1], ['To make it run faster', 'It might, but that is not the reason.'], ['To remove IBNR', 'IBNR is by definition not in the table.']] }], s: ['asop23'] }
