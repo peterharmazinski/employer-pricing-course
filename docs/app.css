@@ -71,6 +71,8 @@ svg{display:block;max-width:100%}svg text{font:13px Manrope,system-ui,sans-serif
 .opt{display:block;width:100%;text-align:start;min-height:48px;padding:10px 14px;margin:8px 0;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;line-height:1.4}
 .opt[disabled]{cursor:default;color:var(--ink);opacity:1}.opt.ok{border-color:var(--good);border-width:2.5px}.opt.no{border-color:var(--bad);border-width:2.5px}
 .why{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}.why b.g{color:var(--good)}.why b.x{color:var(--bad)}.why p:last-child{margin:0}
+.why:focus{outline:none}.q .rv{margin:12px 0 0}
+.oth{margin-top:12px}.oth summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px;list-style:none}.oth summary::-webkit-details-marker{display:none}.oth ul,.cmp{list-style:none;padding:0;margin:0}.oth li,.cmp li{padding:8px 0;margin:0}.oth li+li,.cmp li+li{border-top:1px solid var(--line)}.oth li b,.cmp li b{display:block;font-weight:600}.why .oth+p,.why p+.small{margin-top:12px}
 .num{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.num label{display:flex;align-items:center;gap:6px;flex:1 1 170px;border:1.5px solid var(--mute);border-radius:10px;padding:0 12px;min-height:48px;background:var(--bg)}
 .num input{border:0;background:none;width:100%;font-size:18px;font-weight:700;outline:0;min-height:44px}.num label:focus-within{outline:3px solid var(--link);outline-offset:1px}
 .wg{border-radius:14px;background:var(--panel);padding:16px;margin:20px 0}

@@ -83,7 +83,8 @@ function pProgress() {
 }
 
 /* ---- review schedule ---- */
-function grade(id, ok, map = 'q') { const p = st[map][id] || { b: 0, n: 0, r: 0 }, b = ok ? Math.min(GAPS.length - 1, p.n ? p.b + 1 : 1) : 0; st[map][id] = { b, n: p.n + 1, r: p.r + (ok ? 1 : 0), t: now(), due: today0() + GAPS[b] * DAY }; save(); }
+// A shown answer counts as a miss, except on a question already answered before and not due yet: looking something up should not undo its schedule.
+function grade(id, ok, shown) { const p = st.q[id] || { b: 0, n: 0, r: 0 }; if (shown && p.n && p.due > now()) return 'This does not change when the question comes back.'; const b = ok ? Math.min(GAPS.length - 1, p.n ? p.b + 1 : 1) : 0; st.q[id] = { b, n: p.n + 1, r: p.r + (ok ? 1 : 0), t: now(), due: today0() + GAPS[b] * DAY }; save(); return 'A shown answer counts as a miss, so this one comes back tomorrow.'; }
 const dueList = () => Object.keys(st.q).filter(k => QS[k] && st.q[k].due <= now()).sort((a, b) => st.q[a].due - st.q[b].due);
 function badge() { const n = dueList().length, b = $id('due'); b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', n + (n === 1 ? ' question due' : ' questions due')); }
 
@@ -119,38 +120,39 @@ function parse(t) { t = String(t).trim().replace(/[$,%\s]/g, '').replace(/−/g,
 const near = (v, a, tol) => Math.abs(v - a) <= Math.max(Math.abs(a) * tol, 1e-9) + (Math.abs(a) >= 20 ? .5 : tol < .003 ? .0006 : .005);
 const show = (a, u) => u === '$' ? C.$(a, Math.abs(a) < 2000 && Math.abs(a - Math.round(a)) > .004 ? 2 : 0) : u === '%' ? C.N(a, 1) + '%' : C.N(a, Math.abs(a - Math.round(a)) > .0005 ? (Math.abs(a) < 10 ? 3 : 1) : 0);
 let qn = 0;
-// q: question. cb(ok) is called once, with whether the first try was right.
+// q: question. cb(ok, shown) is called once, with whether the first try was right and whether the answer was shown instead of tried; it may return a line to add.
 function ask(host, q, o = {}) {
   const el = document.createElement('section'); el.className = 'q' + (o.try ? ' try' : ''); host.append(el); const id = 'n' + (++qn), num = q.num != null; let first = true;
-  const lab = o.lab ? `<p class="lab">${o.lab}</p>` : '';
+  const lab = o.lab ? `<p class="lab">${o.lab}</p>` : '', foot = '<div class="why" role="status" tabindex="-1" hidden></div><div class="row rv"><button type="button" class="btn sm rev">Show the answer</button></div>';
+  const say1 = (w, h) => { w.hidden = false; w.innerHTML = h; }, count = (ok, shown) => { if (!first) return ''; first = false; const t = o.cb && o.cb(ok, shown); return shown && t ? `<p class="small">${t}</p>` : ''; };
+  const close = shown => { el.querySelector('.rv').remove(); if (shown) el.querySelector('.why').focus({ preventScroll: true }); o.fin && o.fin(shown); };
   if (!num) {
-    const r = C.rng([...q.q].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) + (o.salt || 0)), opts = q.o.map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    const paint = () => {
-      el.innerHTML = `${lab}<p class="ask" id="${id}">${rich(q.q)}</p><div role="group" aria-labelledby="${id}">${opts.map((x, i) => `<button type="button" class="opt" data-i="${i}">${x[0]}</button>`).join('')}</div><div class="why" role="status" hidden></div>`;
-      el.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
-        const x = opts[+b.dataset.i], ok = !!x[2], w = el.querySelector('.why'); b.classList.add(ok ? 'ok' : 'no');
-        if (ok || o.try) { el.querySelectorAll('.opt').forEach((y, j) => { y.disabled = true; if (opts[j][2]) y.classList.add('ok'); }); }
-        else b.disabled = true;
-        const right = opts.find(y => y[2]);
-        w.hidden = false; w.innerHTML = `<p><b class="${ok ? 'g' : 'x'}">${ok ? '✓ Right.' : '✗ Not quite.'}</b> ${rich(x[1])}</p>` + (!ok && o.try ? `<p><b>Best answer:</b> ${right[0]}. ${rich(right[1])}</p>` : !ok ? '<p>Try another answer.</p>' : '');
-        if (first) { first = false; o.cb && o.cb(ok); } if (ok || o.try) o.fin && o.fin();
-      }));
-    }; paint();
+    const r = C.rng([...q.q].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) + (o.salt || 0)), opts = q.o.map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), right = opts.find(y => y[2]);
+    el.innerHTML = `${lab}<p class="ask" id="${id}">${rich(q.q)}</p><div role="group" aria-labelledby="${id}">${opts.map((x, i) => `<button type="button" class="opt" data-i="${i}">${x[0]}</button>`).join('')}</div>${foot}`;
+    const w = el.querySelector('.why'), all = el.querySelectorAll('.opt');
+    const lock = () => all.forEach((y, j) => { y.disabled = true; if (opts[j][2]) y.classList.add('ok'); });
+    const others = (open, skip) => { const a = opts.filter(x => !x[2] && x !== skip); return a.length ? `<details class="oth"${open ? ' open' : ''}><summary>Why not the others</summary><ul>${a.map(x => `<li><b>${x[0]}</b><span>${rich(x[1])}</span></li>`).join('')}</ul></details>` : ''; };
+    const answer = `<p><b>Answer:</b> ${right[0]}</p><p>${rich(right[1])}</p>`;
+    all.forEach(b => b.addEventListener('click', () => {
+      const x = opts[+b.dataset.i], ok = !!x[2]; b.classList.add(ok ? 'ok' : 'no'); count(ok);
+      if (ok) { lock(); say1(w, `<p><b class="g">✓ Right.</b> ${rich(x[1])}</p>${others(false)}`); return close(); }
+      const no = `<p><b class="x">✗ Not quite.</b> ${rich(x[1])}</p>`;
+      if (o.try) { lock(); say1(w, no + answer + others(false, x)); return close(); }
+      b.disabled = true; say1(w, no + '<p>Try another answer, or show it.</p>');
+    }));
+    el.querySelector('.rev').addEventListener('click', () => { const t = count(false, true); lock(); say1(w, answer + others(true) + t); close(true); });
   } else {
     const tol = q.tol ?? .004;
-    el.innerHTML = `${lab}<p class="ask" id="${id}">${rich(q.q)}</p><form class="num"><label>${q.u === '$' ? '<span aria-hidden="true">$</span>' : ''}<input id="${id}i" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="${id}" value="${esc(o.val || '')}">${q.u === '%' ? '<span aria-hidden="true">%</span>' : ''}</label><button class="btn go">Check</button></form><div class="why" role="status" hidden></div>`;
-    const inp = $id(id + 'i') || el.querySelector('input'), w = el.querySelector('.why'); let tries = 0;
-    const end = () => { inp.readOnly = true; el.querySelector('form button').hidden = true; };
-    const reveal = lead => { w.hidden = false; w.innerHTML = `<p>${lead} The answer is <b>${show(q.num, q.u)}</b>.</p><p>${rich(q.how)}</p>`; end(); o.fin && o.fin(); };
+    el.innerHTML = `${lab}<p class="ask" id="${id}">${rich(q.q)}</p><form class="num"><label>${q.u === '$' ? '<span aria-hidden="true">$</span>' : ''}<input id="${id}i" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="${id}" value="${esc(o.val || '')}">${q.u === '%' ? '<span aria-hidden="true">%</span>' : ''}</label><button class="btn go">Check</button></form>${foot}`;
+    const inp = el.querySelector('input'), w = el.querySelector('.why');
+    const reveal = (lead, shown, t = '') => { inp.readOnly = true; el.querySelector('form button').hidden = true; say1(w, `<p>${lead} <b>${show(q.num, q.u)}</b></p><p>${rich(q.how)}</p><p>${rich(q.why)}</p>${t}`); close(shown); };
     el.querySelector('form').addEventListener('submit', e => {
-      e.preventDefault(); const v = parse(inp.value); w.hidden = false; if (isNaN(v)) { w.innerHTML = '<p>Enter a number, such as 450 or 5.4M.</p>'; return; }
-      o.keep && o.keep(inp.value); const ok = near(v, q.num, tol);
-      if (first) { first = false; o.cb && o.cb(ok); }
-      if (ok) return reveal('<b class="g">✓ Right.</b>');
-      tries++; const t = (q.traps || []).find(x => near(v, x[0], Math.max(tol, .004)));
-      w.innerHTML = `<p><b class="x">✗ Not quite.</b> ${t ? rich(t[1]) : v > q.num ? 'Your number is too high.' : 'Your number is too low.'}</p><button type="button" class="btn sm">Show the working</button>`;
-      w.querySelector('button').addEventListener('click', () => reveal('Worked through:'));
+      e.preventDefault(); if (inp.readOnly) return; const v = parse(inp.value); if (isNaN(v)) return say1(w, '<p>Enter a number, such as 450 or 5.4M.</p>');
+      const ok = near(v, q.num, tol); count(ok); if (ok) return reveal('<b class="g">✓ Right.</b> The answer is');
+      const t = (q.traps || []).find(x => near(v, x[0], Math.max(tol, .004)));
+      say1(w, `<p><b class="x">✗ Not quite.</b> ${t ? rich(t[1]) : v > q.num ? 'Your number is too high.' : 'Your number is too low.'}</p><p>Try again, or show the answer.</p>`);
     });
+    el.querySelector('.rev').addEventListener('click', () => reveal('<b>Answer:</b>', true, count(false, true)));
   }
   return el;
 }
@@ -178,33 +180,33 @@ function pLesson(l) {
   <div class="end"><p class="small" id="left" role="status"></p><div class="row"><button type="button" class="btn go" id="fin">${nx ? 'Finish and go on' : 'Finish the last lesson'}</button>${pv ? `<a class="btn" href="#${pv.id}">Previous</a>` : ''}</div>${nx ? `<p class="small">Next: ${nx.t}</p>` : ''}</div>`;
   ask($id('try'), l.try, { try: 1, lab: 'Try this first' });
   app.querySelectorAll('[data-w]').forEach(mount); labs(l); let left = l.q.length;
-  const tell = () => { $id('left').textContent = left ? `${left} question${left > 1 ? 's' : ''} still open. You can finish anyway and meet ${left > 1 ? 'them' : 'it'} in Practice.` : 'All questions answered. They come back in Practice when you are due to see them.'; }; tell();
-  const seen = new Set(); l.q.forEach((q, i) => { const id = l.id + 'q' + i; ask($id('chk'), q, { lab: `Question ${i + 1} of ${l.q.length}`, cb: ok => { seen.add(id); grade(id, ok); }, fin: () => { left--; tell(); } }); });
+  const tell = () => { $id('left').textContent = left ? `${left} question${left > 1 ? 's' : ''} still open. You can finish anyway and meet ${left > 1 ? 'them' : 'it'} in Practice.` : 'All questions done. They come back in Practice when you are due to see them.'; }; tell();
+  const seen = new Set(); l.q.forEach((q, i) => { const id = l.id + 'q' + i; ask($id('chk'), q, { lab: `Question ${i + 1} of ${l.q.length}`, cb: (ok, shown) => { seen.add(id); return grade(id, ok, shown); }, fin: () => { left--; tell(); } }); });
   $id('fin').addEventListener('click', () => { l.q.forEach((q, i) => { const id = l.id + 'q' + i; if (!seen.has(id) && !st.q[id]) st.q[id] = { b: 0, n: 0, r: 0, t: now(), due: today0() }; }); st.done[l.id] ||= now(); if (nx) { st.last = nx.id; st.lastT = now(); } save(); go(nx && nx.ui === l.ui ? nx.id : 'unit-' + (nx ? nx.ui + 1 : l.ui + 1)); });
 }
 function pPractice() {
   const due = dueList().length, seen = Object.keys(st.q).filter(k => QS[k] && st.q[k].n), soon = Object.keys(st.q).filter(k => QS[k]).map(k => st.q[k].due).filter(d => d > now()).sort()[0];
   const weak = UNITS.map((u, i) => { const ks = seen.filter(k => BY[QS[k].les].ui === i), n = C.sum(ks.map(k => st.q[k].n)), r = C.sum(ks.map(k => st.q[k].r)); return { i, u, n, p: n ? r / n : null }; }).filter(x => x.n);
-  app.innerHTML = `<h1 tabindex="-1">Practice</h1><p style="margin-top:12px">Questions from finished lessons come back after 1, 2, 5, 12, 30 and 75 days. A miss brings one back the next day.</p>
+  app.innerHTML = `<h1 tabindex="-1">Practice</h1><p style="margin-top:12px">Questions from finished lessons come back after 1, 2, 5, 12, 30 and 75 days. A miss, or an answer you had to show, brings one back the next day.</p>
   <h2>Review</h2>${due ? `<p>${due} question${due > 1 ? 's are' : ' is'} due.</p><div class="row"><a class="btn go" href="#practice-review">Review ${Math.min(due, 10)} now</a></div>` : `<p>${seen.length ? `Nothing is due.${soon ? ` The next one comes back ${new Date(soon).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.` : ''}` : 'Finish a lesson and its questions will come back here.'}</p>${seen.length ? '<div class="row"><a class="btn" href="#practice-extra">Practice 10 anyway</a></div>' : ''}`}
   <h2>Drills with fresh numbers</h2><p>The calculations you will meet most, with new numbers every time.</p><div class="row"><a class="btn go" href="#practice-mixed">Mixed set of 8</a></div>
   <ul class="les" style="padding-left:0">${DRILLS.map(d => { const s = st.dr[d.id]; return `<li><a href="#practice-${d.id}"><span style="flex:1">${d.t}</span><span class="small">${s ? `${s.r} of ${s.n} right` : 'Not tried'}</span></a></li>`; }).join('')}</ul>
   ${weak.length ? `<h2>How each unit is going</h2>${VIZ.hb(weak.map(x => ({ l: x.u.t, v: x.p, t: C.P(x.p, 0) })), { max: 1 })}<p class="small">Share of first tries that were right, lessons and review together.</p>` : ''}`;
 }
-function session(title, items) { // items: {q, les, done(ok)}
-  let i = 0, right = 0;
+function session(title, items, again) { // items: {q, les, done(ok, shown)}; again: what happens to misses
+  let i = 0, right = 0, seen = 0;
   const step = () => {
-    if (i >= items.length) { app.innerHTML = `<h1 tabindex="-1">${right} of ${items.length} right</h1><p style="margin-top:12px">${right === items.length ? 'A clean set.' : 'The ones you missed come back soon.'}</p><div class="row"><a class="btn go" href="#practice">Back to Practice</a><button type="button" class="btn" id="again">Go again</button></div>`; $id('again').onclick = render; top0(); return; }
+    if (i >= items.length) { app.innerHTML = `<h1 tabindex="-1">${right} of ${items.length} right</h1><p style="margin-top:12px">${right === items.length ? 'A clean set.' : `${seen ? `You had ${many(seen, 'answer')} shown. ` : ''}${again || 'Go again for new numbers.'}`}</p><div class="row"><a class="btn go" href="#practice">Back to Practice</a><button type="button" class="btn" id="again">Go again</button></div>`; $id('again').onclick = render; top0(); return; }
     const it = items[i]; app.innerHTML = `<div class="crumb"><a href="#practice">Practice</a><span>${i + 1} of ${items.length}</span></div><h1 tabindex="-1">${title}</h1><div id="one"></div><div class="row"><button type="button" class="btn go" id="nx" hidden>${i + 1 < items.length ? 'Next' : 'See the result'}</button><a class="btn" href="#${it.les}">Open the lesson</a></div>`;
-    ask($id('one'), it.q, { salt: i + 1 + new Date().getDate(), cb: ok => { if (ok) right++; it.done(ok); }, fin: () => { $id('nx').hidden = false; $id('nx').focus(); } }); $id('nx').onclick = () => { i++; step(); }; top0();
+    ask($id('one'), it.q, { salt: i + 1 + new Date().getDate(), cb: (ok, shown) => { if (ok) right++; if (shown) seen++; return it.done(ok, shown); }, fin: shown => { $id('nx').hidden = false; if (!shown) $id('nx').focus({ preventScroll: true }); } }); $id('nx').onclick = () => { i++; step(); }; top0();
   }; step();
 }
-const drillQ = (d, seed) => { const g = d.gen(C.rng(seed)); return { q: g.q, num: g.a, u: g.u, tol: g.tol, how: g.how, traps: g.traps }; };
+const drillQ = (d, seed) => { const g = d.gen(C.rng(seed)); return { q: g.q, num: g.a, u: g.u, tol: g.tol, how: g.how, why: d.why, traps: g.traps }; };
 function pSession(kind) {
   const seed = now() % 1e9, r = C.rng(seed), shuf = a => a.map(x => [r(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-  const qi = ks => ks.map(k => ({ q: QS[k], les: QS[k].les, done: ok => grade(k, ok) })), di = (d, i) => ({ q: drillQ(d, seed + i * 977), les: d.les, done: ok => { const p = st.dr[d.id] || { n: 0, r: 0 }; st.dr[d.id] = { n: p.n + 1, r: p.r + (ok ? 1 : 0), t: now() }; save(); } });
-  if (kind === 'review') { const a = dueList().slice(0, 10); return a.length ? session('Review', qi(shuf(a))) : go('practice'); }
-  if (kind === 'extra') { const a = shuf(Object.keys(st.q).filter(k => QS[k])).slice(0, 10); return a.length ? session('Extra practice', qi(a)) : go('practice'); }
+  const qi = ks => ks.map(k => ({ q: QS[k], les: QS[k].les, done: (ok, shown) => grade(k, ok, shown) })), di = (d, i) => ({ q: drillQ(d, seed + i * 977), les: d.les, done: ok => { const p = st.dr[d.id] || { n: 0, r: 0 }; st.dr[d.id] = { n: p.n + 1, r: p.r + (ok ? 1 : 0), t: now() }; save(); return 'A shown answer does not count as right.'; } });
+  if (kind === 'review') { const a = dueList().slice(0, 10); return a.length ? session('Review', qi(shuf(a)), 'The ones you missed come back tomorrow.') : go('practice'); }
+  if (kind === 'extra') { const a = shuf(Object.keys(st.q).filter(k => QS[k])).slice(0, 10); return a.length ? session('Extra practice', qi(a), 'The ones you missed come back tomorrow.') : go('practice'); }
   if (kind === 'mixed') return session('Mixed drills', shuf(DRILLS).slice(0, 8).map(di));
   const d = DRILLS.find(x => x.id === kind); return d ? session(d.t, [0, 1, 2, 3, 4].map(i => di(d, i))) : go('practice');
 }
