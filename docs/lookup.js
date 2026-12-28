@@ -53,7 +53,7 @@ const SRC = {
 const GL = {
   fi: ['Fully insured', 'The employer pays a fixed premium and the carrier takes the risk that claims run higher.', 'u1-2'],
   aso: ['Self-funded (ASO)', 'The employer pays its own claims and pays a carrier or administrator a fee to run the plan. ASO means administrative services only.', 'u1-3', 'self insured administrative services only'],
-  lf: ['Level funded', 'A self-funded plan, usually for smaller employers, sold with one fixed monthly payment that covers expected claims, stop loss and admin. Some surplus may come back if claims are low.', 'u1-4'],
+  lf: ['Level funded', 'A self-funded plan, usually for smaller employers, sold with one fixed monthly payment that covers claims up to a set limit, stop loss and admin. Some surplus may come back if claims are low.', 'u1-4'],
   sl: ['Stop loss', 'Insurance a self-funded employer buys against high claims, per person (specific) or in total (aggregate).', 'u1-4'],
   largeg: ['Large group and small group', 'Two regulated markets. Small group is usually 1 to 50 employees, up to 100 in states that choose it. Small group rates follow set factors; large group rates may use the group’s own claims.', 'u1-5'],
   sub: ['Subscriber and member', 'The subscriber is the employee who enrolls. Members are everyone covered, dependents included.', 'u2-1', 'employee dependent contract'],
