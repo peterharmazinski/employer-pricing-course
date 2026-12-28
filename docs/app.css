@@ -94,7 +94,7 @@ pre{background:var(--panel);border-radius:12px;padding:14px;font:14px/1.5 ui-mon
 .tri .f{color:var(--mute);background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px)}
 .srcs{font-size:14px;color:var(--mute);margin-top:22px}.srcs a{overflow-wrap:anywhere}
 .end{border-top:1px solid var(--line);margin-top:26px;padding-top:18px}
-.sqlab{margin:14px 0 20px}.sqlab .row{margin:12px 0}.sqlab pre{margin-bottom:10px}.sqlab mark{background:var(--yel);color:var(--onyel);border-radius:3px;padding:1px 0}
+.sqlab,.wg mark{margin:14px 0 20px}.sqlab,.wg mark .row{margin:12px 0}.sqlab,.wg mark pre{margin-bottom:10px}.sqlab,.wg mark mark{background:var(--yel);color:var(--onyel);border-radius:3px;padding:1px 0}
 .par{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.par label{font:14px ui-monospace,Menlo,Consolas,monospace}.par input{flex:1 1 130px;max-width:220px;min-height:44px;border:1.5px solid var(--mute);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
 .res{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding-top:10px;margin:16px 0;overflow-wrap:break-word}.res .cap{margin:0}.res .x{color:var(--bad)}
 table.sql{width:auto;min-width:60%;font-size:14px}table.sql th,table.sql td{padding:6px 16px 6px 0;white-space:nowrap}table.sql i{color:var(--mute)}table.sql th:last-child,table.sql td:last-child{padding-right:0}.sqlab .gl+p{margin-top:14px}

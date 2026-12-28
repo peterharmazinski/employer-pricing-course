@@ -81,22 +81,24 @@ UNITS.push({
       b: ['This check walks each sold case through three records: sales, the final [[qver|quote version]] and the account. It reports the first thing that does not agree.',
         { lab: 'u13-9', sql: `SELECT s.opp_id, s.employer,
        CASE
-         WHEN q.opp_id IS NULL   THEN 'No final quote'
-         WHEN a.group_no IS NULL THEN 'No account linked'
+         WHEN q.opp_id IS NULL
+           THEN 'No final quote'
+         WHEN a.group_no IS NULL
+           THEN 'No account linked'
          WHEN s.start_date IS NULL OR q.start_date IS NULL
            OR a.start_date IS NULL OR q.ee_rate IS NULL
            OR a.ee_rate IS NULL OR q.employees IS NULL
            OR a.employees IS NULL
-                                 THEN 'Something is blank'
+           THEN 'Something is blank'
          WHEN s.start_date <> q.start_date
            OR a.start_date <> q.start_date
-                                 THEN 'Start dates differ'
+           THEN 'Start dates differ'
          WHEN ABS(a.ee_rate - q.ee_rate) > 0.005
-                                 THEN 'Rates differ'
+           THEN 'Rates differ'
          WHEN ABS(1.0 * a.employees / q.employees - 1) > 0.10
-                                 THEN 'Enrollment moved over 10%'
+           THEN 'Enrollment moved over 10%'
          ELSE 'Agrees'
-       END                       AS finding
+       END AS finding
 FROM   sales_record s
 LEFT JOIN quote_version q
   ON   q.opp_id = s.opp_id AND q.is_final
