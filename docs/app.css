@@ -64,7 +64,7 @@ svg{display:block;max-width:100%}svg text{font:13px Manrope,system-ui,sans-serif
 /* lesson */
 .crumb{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);margin-bottom:12px}
 .crumb a{padding:4px 0;display:inline-block}.crumb span{white-space:nowrap;flex:none}
-.term{border:0;background:none;padding:0;color:inherit;font-weight:700;cursor:pointer;text-decoration:underline dotted 2px;text-underline-offset:4px;text-decoration-color:var(--mute)}
+.term{text-align:left;border:0;background:none;padding:0;color:inherit;font-weight:700;cursor:pointer;text-decoration:underline dotted 2px;text-underline-offset:4px;text-decoration-color:var(--mute)}
 .q{border:1.5px solid var(--line);border-radius:14px;padding:16px;margin:18px 0}
 .q.try{background:var(--panel);border-color:var(--panel)}
 .q .lab{font-size:14px;font-weight:700;color:var(--mute);margin:0 0 6px}.q .ask{font-weight:600;margin-bottom:12px}
