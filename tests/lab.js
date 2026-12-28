@@ -1,7 +1,7 @@
 // runs every query in the course, and every "thing to try", with the real engine. "node tests/lab.js write" stores the example outputs; plain "node tests/lab.js" checks them.
 const run = require('./run'), fs = require('fs'), vm = require('vm'), path = require('path'), D = run.D;
 const { LAB, SQLRUN } = require(D + 'lab.js'), ctx = { UNITS: [] }; vm.createContext(ctx);
-vm.runInContext(['calc.js', 'widgets.js', 'units-1.js', 'units-2.js', 'units-3.js', 'units-4.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n').replace(/^const UNITS/m, 'var UNITS') + ';globalThis.UU=UNITS', ctx);
+vm.runInContext(['calc.js', 'widgets.js', 'units-1.js', 'units-2.js', 'units-3.js', 'units-4.js', 'units-5.js'].map(f => fs.readFileSync(D + f, 'utf8')).join('\n').replace(/^const UNITS/m, 'var UNITS') + ';globalThis.UU=UNITS', ctx);
 const Q = {}; ctx.UU.forEach(u => u.L.forEach(l => l.b.forEach(b => { if (b.lab) Q[b.lab] = b.sql; if (b.sql && !b.lab) throw new Error('query without rows ' + l.id); if (b.lab && b.lab !== l.id) throw new Error('lab id ' + l.id); })));
 module.exports = { LAB, Q, SQLRUN };
 if (require.main === module) require(D + 'sqljs-1.17.0.js')({ useOldExtensionFunctions: false }).then(SQL => {

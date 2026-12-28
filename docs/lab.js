@@ -131,6 +131,21 @@ ORDER BY third;`, say: 'The cheapest third came in 6% over its prediction and th
         { l: 'Forget to complete the claims', q: swap('c.paid_amt / f.factor   -- complete each month', 'c.paid_amt'), say: 'Group 101 falls from 0.855 to 0.7421 and group 102 from 0.85 to 0.6441. The newer group falls further, because all its months are recent. It is not healthier; its bills are still on the way.' },
         { l: 'Leave the rebates in', q: swap('   -- complete each month\n           - c.rebate_amt)         -- then take rebates off', ')'), say: 'Both ratios rise by 3 points. Two reports can differ this much on the same data, only because one takes rebates off.' }]
     },
+    'u13-9': {
+      about: 'Eight opportunities, seven of them sold. Fernhill Academy’s group number was never copied back to its sales record. Two versions were saved for Mapleton Print and neither was marked final. Saltbox Theatres has an account with no rate yet.',
+      t: {
+        sales_record: ['opp_id I, employer T, stage T, start_date T, group_no T', [[1, 'Larkspur Tile Works', 'SOLD', '2027-01-01', '70418'], [2, 'Brightwater Dental Labs', 'SOLD', '2027-01-01', '70421'], [3, 'Copperline Freight', 'SOLD', '2027-02-01', '70425'], [4, 'Fernhill Academy', 'SOLD', '2027-01-01', null], [5, 'Quarry Lane Foods', 'SOLD', '2027-01-01', '70433'], [6, 'Tidewater Marine', 'LOST', '2027-01-01', null], [7, 'Mapleton Print', 'SOLD', '2027-02-01', '70440'], [8, 'Saltbox Theatres', 'SOLD', '2027-01-01', '70444']]],
+        quote_version: ['opp_id I, version_no I, is_final B, start_date T, ee_rate R, employees I', [[1, 1, 0, '2027-01-01', 655, 205], [1, 2, 0, '2027-01-01', 648, 205], [1, 3, 1, '2027-01-01', 640, 205], [2, 1, 1, '2027-01-01', 612.5, 88], [3, 1, 1, '2027-01-01', 598, 143], [4, 1, 1, '2027-01-01', 671.2, 64], [5, 1, 0, '2027-01-01', 630, 312], [5, 2, 1, '2027-01-01', 618, 312], [6, 1, 1, '2027-01-01', 645, 97], [7, 1, 0, '2027-02-01', 588, 76], [7, 2, 0, '2027-02-01', 579, 76], [8, 1, 1, '2027-01-01', 634, 58]]],
+        account_setup: ['group_no T, legal_name T, start_date T, ee_rate R, employees I', [['70418', 'Larkspur Tile Works, Inc.', '2027-01-01', 640, 198], ['70421', 'Brightwater Dental Labs LLC', '2027-01-01', 621.5, 86], ['70425', 'Copperline Freight Co.', '2027-02-01', 598, 139], ['70429', 'FHA Schools Inc.', '2027-01-01', 671.2, 61], ['70433', 'Quarry Lane Foods, Inc.', '2027-01-01', 618, 268], ['70440', 'Mapleton Print Ltd.', '2027-02-01', 579, 74], ['70444', 'Saltbox Theatres LLC', '2027-01-01', null, 57]]]
+      },
+      alt: [
+        { l: 'Use inner joins', q: q => { if (!q.includes('LEFT JOIN')) throw new Error('join'); return q.replace(/LEFT JOIN/g, 'JOIN'); }, say: 'Seven cases become five. Fernhill and Mapleton are gone, and nothing says so. They are the two with a missing link, so the check now hides the cases that need it most.' },
+        { l: 'Find accounts no sale points to', q: () => `SELECT a.group_no, a.legal_name, a.start_date, a.employees
+FROM   account_setup a
+LEFT JOIN sales_record s
+  ON   s.group_no = a.group_no
+WHERE  s.opp_id IS NULL;`, say: 'Group 70429 has no sales record. It is Fernhill Academy under its legal name, FHA Schools. The names do not match, but the start date and the rate, $671.20, match Fernhill’s final quote. That is a strong hint, not proof, so ask the setup team before you link them.' }]
+    },
     'u10-6': {
       about: 'Member M1 had $600,000 of claims, and the stop loss carrier paid back the part over $200,000. M4’s care was in December, before the contract began.',
       p: { deductible: '200000', contract_start: '2026-01-01', contract_end: '2026-12-31' },

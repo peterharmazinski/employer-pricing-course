@@ -1,6 +1,6 @@
 # Employer pricing course
 
-A phone-friendly course on how employer health plan rates are built, from claims data to a finished quote: 12 units, 73 short lessons, practice with spaced review, drills, a look-up and a capstone.
+A phone-friendly course on how employer health plan rates are built, from claims data to a finished quote: 13 units, 82 short lessons, practice with spaced review, drills, a look-up and a capstone.
 
 Every group, claim and factor in it is invented. Methods are common industry practice, not any one carrier's. It is teaching material, not actuarial or legal advice.
 
@@ -18,7 +18,7 @@ Progress is kept in the browser's local storage, on that device only. Nothing is
 
 ## Runnable SQL
 
-Eleven lessons have a query you can run, edit and break. `docs/lab.js` holds the made-up rows, `docs/lab-out.js` the example outputs, and [sql.js](https://github.com/sql-js/sql.js) 1.17.0 (SQLite, MIT license) runs them in the browser. It loads the first time someone presses Run.
+Twelve lessons have a query you can run, edit and break. `docs/lab.js` holds the made-up rows, `docs/lab-out.js` the example outputs, and [sql.js](https://github.com/sql-js/sql.js) 1.17.0 (SQLite, MIT license) runs them in the browser. It loads the first time someone presses Run.
 
 ## Tests
 
