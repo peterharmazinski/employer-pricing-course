@@ -1,0 +1,13 @@
+// node tests/device.js   Goes on with a final exercise that was begun on another device. The store hands out records that cannot be changed in place, so a course that writes into one stops there. Also: the answer as the page writes it is accepted when typed. NODE_PATH must point to a jsdom install.
+const c=require('path').basename(require('path').join(__dirname,'..')),boot=require('./run.js');
+const freeze=o=>{if(o&&typeof o==='object'){Object.values(o).forEach(freeze);Object.freeze(o)}return o};
+(async()=>{const T=Date.now(),route=c==='claims-data-course'?'project':'capstone';let doc={v:1,reset:0,done:{},q:{},dr:{},cap:{seed:0,step:1,first:{},sql:{},t:T-5e4},last:'',lastT:0};const subs=[];
+const snap=()=>({exists:true,data:()=>freeze(JSON.parse(JSON.stringify(doc))),metadata:{fromCache:false,hasPendingWrites:false}});
+const claude=()=>({use:async n=>n==='user'?{id:async()=>'u1'}:{doc:()=>({set:async x=>{doc=JSON.parse(JSON.stringify(x));subs.forEach(f=>f(snap()))},onSnapshot:f=>{subs.push(f);setTimeout(()=>f(snap()),5)}})}});
+const x=boot({hash:'learn',claude,cloud:null});await new Promise(r=>setTimeout(r,150));await x.go(route);await new Promise(r=>setTimeout(r,60));
+const d=x.d;const rev=d.querySelector('#cq .rev, .rev');if(rev){rev.click()}else{const lk=[...d.querySelectorAll('button')].find(b=>/show/i.test(b.textContent));lk&&lk.click()}
+await new Promise(r=>setTimeout(r,60));const nx=d.getElementById('cn')||[...d.querySelectorAll('button')].find(b=>/Next step/.test(b.textContent));nx&&nx.click();await new Promise(r=>setTimeout(r,700));
+const moved=doc.cap.step===2&&!x.errs.length;
+const src=require('fs').readFileSync((boot.D||require('path').join(__dirname,'../'))+'app.js','utf8').split('\n'),pick=n=>src.find(l=>l.startsWith('function '+n+'(')||l.startsWith('const '+n+' = ')),rule=/const ok = (near\(v, q\.num, tol\)[^;]*);/.exec(src.join('\n'))[1];
+const bad=x.w.eval(`(()=>{${pick('parse')};${pick('near')};${pick('show')};const bad=[],T=(id,q,tol)=>{const v=parse(show(q.num,q.u));if(!(${rule}))bad.push(id+' '+q.num)};UNITS.forEach(U=>U.L.forEach(l=>[l.try,...l.q].forEach((q,i)=>q.num!=null&&T(l.id+'q'+(i-1),q,q.tol??.004))));DRILLS.forEach(d=>{for(let s=1;s<=1500;s++){const g=d.gen(C.rng(s*7919));T(d.id,{num:g.a,u:g.u},g.tol??.004)}});return bad})()`);
+console.log(c,moved?'goes on from another device':'STOPS: step '+doc.cap.step+' '+(x.errs[0]||'').slice(0,160),'| shown answers refused:',bad.length,bad.slice(0,3).join('; '));process.exit(moved&&!bad.length?0:1)})();

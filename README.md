@@ -27,6 +27,7 @@ npm install --no-save jsdom
 node tests/full.js
 node tests/full.js drills
 node tests/save.js
+node tests/device.js       # goes on from another device; shown answers are accepted
 node tests/lint.js
 node tests/lab.js          # checks the example outputs; add "write" to store new ones
 ```
@@ -35,4 +36,4 @@ For layout in a real browser, copy `tests/phone.html` beside `index.html`, serve
 
 `tests/to-docs.py SOURCE docs` copies changed files in and stamps their links.
 
-`AUDIT-2026-12-24.md` records what was checked for accuracy, what was wrong and what could not be verified.
+`AUDIT-2026-12-24.md` and `AUDIT-2026-12-28.md` record what was checked for accuracy, what was wrong and what could not be verified.

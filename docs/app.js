@@ -44,7 +44,7 @@ async function connect() {
     const ref = db.doc('data/users/' + uid + '/progress');
     ref.onSnapshot(snap => {
       if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
-      clearTimeout(slow); const theirs = snap.exists ? clean(snap.data()) : blank(), before = JSON.stringify(st), m = merge(st, theirs), first = !ready;
+      clearTimeout(slow); const theirs = snap.exists ? clean(JSON.parse(JSON.stringify(snap.data()))) : blank(), before = JSON.stringify(st), m = merge(st, theirs), first = !ready;
       st = m; local.set(); ready = true; remote = ref;
       if (JSON.stringify(canon(m)) !== JSON.stringify(canon(theirs))) { dirty = true; push(); } else say('Saved');
       if (first && route() === 'progress') render(); else if (JSON.stringify(st) !== before && (first || !/^u\d|^capstone|^practice-/.test(route()))) { if (!/^u\d/.test(route())) render(); } badge();
@@ -148,7 +148,8 @@ function ask(host, q, o = {}) {
     const reveal = (lead, shown, t = '') => { inp.readOnly = true; el.querySelector('form button').hidden = true; say1(w, `<p>${lead} <b>${show(q.num, q.u)}</b></p><p>${rich(q.how)}</p><p>${rich(q.why)}</p>${t}`); close(shown); };
     el.querySelector('form').addEventListener('submit', e => {
       e.preventDefault(); if (inp.readOnly) return; const v = parse(inp.value); if (isNaN(v)) return say1(w, '<p>Enter a number, such as 450 or 5.4M.</p>');
-      const ok = near(v, q.num, tol); count(ok); if (ok) return reveal('<b class="g">✓ Right.</b> The answer is');
+      const ok = near(v, q.num, tol) || v === parse(show(q.num, q.u)); // the answer as the page itself writes it is right too
+      count(ok); if (ok) return reveal('<b class="g">✓ Right.</b> The answer is');
       const t = (q.traps || []).find(x => near(v, x[0], Math.max(tol, .004)));
       say1(w, `<p><b class="x">✗ Not quite.</b> ${t ? rich(t[1]) : v > q.num ? 'Your number is too high.' : 'Your number is too low.'}</p><p>Try again, or show the answer.</p>`);
     });

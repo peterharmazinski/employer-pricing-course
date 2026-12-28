@@ -3,7 +3,7 @@ const SRC = {
   asop25: ['ASOP No. 25, Credibility Procedures', 'https://www.actuarialstandardsboard.org/asops/credibility-procedures/'],
   asop5: ['ASOP No. 5, Incurred Health and Disability Claims', 'https://www.actuarialstandardsboard.org/?p=18095'],
   asop23: ['ASOP No. 23, Data Quality', 'https://www.actuarialstandardsboard.org/?p=6890'],
-  asop41: ['ASOP No. 41, Actuarial Communications', 'https://actuarialstandardsboard.org/?p=6995'],
+  asop41: ['ASOP No. 41, Actuarial Communications (a revised version takes effect July 1, 2027)', 'https://actuarialstandardsboard.org/?p=6995'],
   acad: ['American Academy of Actuaries, credibility practice note (2008)', 'https://actuary.org/wp-content/uploads/2017/11/Practice_note_on_applying_credibility_theory_july2008.pdf'],
   fuhrer: ['Society of Actuaries, A Practical Approach to Assigning Credibility for Group Medical (2015)', 'https://www.soa.org/globalassets/assets/Files/Research/research-2015-practical-approach-assigning-credibility-group-medical.pdf'],
   ibnr: ['Society of Actuaries, Comparison of IBNR Methods (2009)', 'https://www.soa.org/globalassets/assets/files/research/projects/research-ibnr-report-2009.pdf'],
@@ -41,12 +41,13 @@ const SRC = {
   pcori27: ['IRS, Notice 2026-69, in Internal Revenue Bulletin 2026-48', 'https://www.irs.gov/irb/2026-48_irb'],
   hif: ['IRS, Form 8963 (health insurance providers fee repealed)', 'https://www.irs.gov/form8963'],
   pwc: ['PwC, Behind the Numbers 2027', 'https://www.pwc.com/us/en/health-industries/health-research-institute/behind-the-numbers.html'],
+  hsa26: ['IRS Rev. Proc. 2025-19, 2026 HSA and HDHP limits', 'https://www.irs.gov/pub/irs-drop/rp-25-19.pdf'],
   hsa27: ['IRS Rev. Proc. 2026-24, 2027 HSA and HDHP limits', 'https://www.irs.gov/pub/irs-drop/rp-26-24.pdf'],
   oop27: ['CMS, 2027 out-of-pocket limits and related amounts', 'https://www.cms.gov/files/document/2027-papi-parameters-guidance-2026-01-29.pdf'],
   pbmlaw: ['Federal Register, November 2, 2026, Department of Labor on PBM fees and the 2026 law', 'https://www.govinfo.gov/content/pkg/FR-2026-11-02/pdf/2026-22306.pdf'],
   pbmrule: ['U.S. Department of Labor, PBM Fee Disclosure Final Rule', 'https://www.dol.gov/agencies/ebsa/about-ebsa/our-activities/resource-center/fact-sheets/pharmacy-benefit-manager-fee-disclosure-final-rule'],
   mlr230: ['45 CFR 158.230, credibility adjustment for small insurers', 'https://www.law.cornell.edu/cfr/text/45/158.230'],
-  ga: ['45 CFR 147.104, guaranteed availability of coverage', 'https://www.law.cornell.edu/cfr/text/45/147.104']
+  ga: ['45 CFR 147.104, guaranteed availability of coverage', 'https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-B/part-147/section-147.104']
 };
 // id: [term, definition, lesson, extra search words]
 const GL = {
@@ -69,7 +70,7 @@ const GL = {
   incd: ['Incurred date', 'The date of service. Pricing assigns a claim’s cost to this date.', 'u3-1', 'service date'],
   paidd: ['Paid date', 'The date the plan paid the claim. It can be weeks or months after the service.', 'u3-1'],
   runout: ['Runout', 'The time after the experience period during which you keep collecting payments for claims incurred inside it.', 'u3-2', 'paid through date'],
-  tri: ['Lag triangle', 'A table of paid dollars by month of service (rows) and months since service (columns). It shows how quickly claims get paid.', 'u3-2', 'development'],
+  tri: ['Lag triangle', 'A table of paid dollars by month of service (rows) and months since service (columns). It can show the dollars paid in each month or the running total, so check which. It shows how quickly claims get paid.', 'u3-2', 'development'],
   cf: ['Completion factor', 'The share of a month’s eventual claims that has been paid so far. Divide paid claims by it to estimate incurred claims. Some teams store the reciprocal, above 1, and multiply.', 'u3-3'],
   ibnr: ['IBNR', 'Incurred but not reported. In pricing talk it usually means all claims incurred but not yet paid. Strictly, it covers only those not yet received.', 'u3-4', 'reserve unpaid'],
   exper: ['Experience period', 'The past window of claims used to set the price.', 'u3-1'],
@@ -157,7 +158,7 @@ const FIG = [
   ['Projected employer medical cost trend', '9% for group coverage in 2027; 2026 restated from 8.5% to 9%', 'PwC, June 2026', ['pwc']],
   ['PCORI fee', '$3.84 per life for plan years ending October 2025 to September 2026; $4.05 for October 2026 to September 2027', 'IRS, checked December 2026', ['pcori', 'pcori27']],
   ['ACA out-of-pocket maximum', 'Plan years beginning in 2026: $10,600 self-only, $21,200 family. In 2027: $12,000 and $24,000', 'CMS guidance, January 2026', ['oop27']],
-  ['HSA-qualified plan, 2027', 'Deductible at least $1,750 self-only, $3,500 family; out-of-pocket at most $8,700 and $17,400', 'IRS, 2026', ['hsa27']],
+  ['HSA-qualified plan', '2026: deductible at least $1,700 self-only, $3,400 family; out-of-pocket at most $8,500 and $17,000. 2027: $1,750 and $3,500; $8,700 and $17,400. These caps are lower than the ACA maximum', 'IRS, checked December 2026', ['hsa26', 'hsa27']],
   ['Metal levels', 'Bronze 60%, silver 70%, gold 80%, platinum 90% actuarial value, each with a small allowed range', '2027 methodology; small group and individual only', ['av']],
   ['Small group rating limits', 'Adult age 3 to 1, tobacco 1.5 to 1, plus area and family size', 'Rule in force, checked December 2026', ['rating']],
   ['Health insurance providers fee', 'Repealed for calendar years after 2020', 'IRS', ['hif']],
